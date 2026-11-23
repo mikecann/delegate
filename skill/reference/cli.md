@@ -82,7 +82,7 @@ env -u CLAUDE_CONFIG_DIR claude auth status    # ~/.claude
 - Antigravity `exit 3`: the turn ended for another reason than finishing (`max_tokens`, `refusal`). What it wrote is in `out-<name>.md`, but treat it as incomplete.
 - Gemini `exit NOBRIEF`: there was no `brief-<name>.md` for that seat name. Nothing was sent.
 - Antigravity `exit 4`: the agent answered with a capacity or quota error (the free plan did this often). Try another model, or send a Threadbear review to `gemini_seat` (leave other personal repos on Codex rather than billing Convex's key).
-- Antigravity `exit 6`: the harness or its model-request proxy failed, even if ACP reported `end_turn`. The diagnostic stays in `out-<name>.md`; it is a failed job, not a review answer. Retry explicitly or use another lab.
+- Antigravity `exit 6`: the harness or its model-request proxy failed, even if ACP reported `end_turn`. Treat the job as failed; its diagnostic stays in `out-<name>.md`. Retry explicitly or use another lab.
 - Antigravity `exit NOLOGIN`: not installed or not signed in. Run `agy_login` (above).
 - Antigravity `tool failed:` lines include requested file paths and a classified reason;
   returned file bodies and arbitrary error output stay out of the log. `path does not
