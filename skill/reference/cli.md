@@ -30,7 +30,7 @@ claude_seat <name> main|claude-1|claude-2|claude-3 <model> <effort>
 codex_seat  <name> <model> <effort>
 grok_seat   <name> <model> <effort>
 opencode_seat <name> opencode/<model> <effort>   # effort is low, high or max
-gemini_seat <name> <model> <effort>   # Convex & Threadbear Gemini reviews, e.g. gemini-4-neon high; OpenCode's lock, Convex's Gemini API key
+gemini_seat <name> <model> <effort>   # Convex Gemini reviews (Threadbear's fallback), e.g. gemini-4-neon high; OpenCode's lock, Convex's Gemini API key
 agy_seat    <name> <model>            # other/personal Gemini runs: Google's Antigravity agent on Mike's Google plan, e.g. gemini-4-neon
 ```
 
@@ -78,7 +78,7 @@ env -u CLAUDE_CONFIG_DIR claude auth status    # ~/.claude
 - OpenCode `401 api_key_expired`: its Zen key has run out. Mike makes a new one at opencode.ai/console/account#api-keys (Default Chrome profile, model request and usage read access only) and it goes into `~/.local/share/opencode/auth.json` under `opencode.key`.
 - Gemini `exit NOKEY`: `~/.config/gemini/api-key` is missing. Since 27 Nov 2026 it holds Convex's "internal coding tools" Gemini API key from Gautam Gupta (starts `AQ.`). Ask Mike to restore it via `ask_secret` rather than recreating a key yourself.
 - Gemini `Generate content input tokens per minute limit exceeded on Tier 1`: the key's per-minute rate limit (2M input tokens a minute), not the spend cap or the credit, so it's no reason to bother Mike or look at a bigger plan. `gemini_seat` waits these out through gemini-wait.py, and `wait-<name>.log` shows each wait. If one still kills a seat, the waits ran out (12 in a row) or the 429 wasn't marked per-minute: check the log, and fix gemini-wait.py rather than rerunning blind. A seat that waits a lot runs long, so give big reviews `LIMIT=3600`.
-- Antigravity `exit 4`: the agent answered with a capacity or quota error (the free plan did this often). Try another model, or send a Convex/Threadbear review to `gemini_seat` (leave other personal repos on Codex rather than billing Convex's key).
+- Antigravity `exit 4`: the agent answered with a capacity or quota error (the free plan did this often). Try another model, or send a Threadbear review to `gemini_seat` (leave other personal repos on Codex rather than billing Convex's key).
 - Antigravity `exit NOLOGIN`: not installed or not signed in. Run `agy_login` (above).
 - Antigravity `tool failed:` lines include requested file paths and a classified reason;
   returned file bodies and arbitrary error output stay out of the log. `path does not
