@@ -85,9 +85,11 @@ for line in sys.stdin:
         if behaviour == "commands":
             picks = []
             for i, cmd in enumerate(json.loads(os.environ["FAKE_COMMANDS"])):
+                # A string is a shell command; an object is the whole toolCall (kind, _meta...).
+                call = {"toolCallId": f"run-{i}", "kind": "execute", "title": cmd, "rawInput": {"CommandLine": cmd}} \
+                    if isinstance(cmd, str) else {"toolCallId": f"run-{i}", **cmd}
                 send({"jsonrpc": "2.0", "id": f"perm-{i}", "method": "session/request_permission",
-                      "params": {"sessionId": "s1", "toolCall": {"toolCallId": f"run-{i}", "kind": "execute",
-                                 "title": cmd, "rawInput": {"CommandLine": cmd}},
+                      "params": {"sessionId": "s1", "toolCall": call,
                                  "options": [{"optionId": "allow", "kind": "allow_once", "name": "Allow"},
                                              {"optionId": "reject", "kind": "reject_once", "name": "Reject"}]}})
                 outcome = json.loads(sys.stdin.readline())["result"]["outcome"]

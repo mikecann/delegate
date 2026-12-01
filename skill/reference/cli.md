@@ -21,7 +21,7 @@ claude_seat review claude-1 claude-opus-5-5 xhigh
 seats_wait
 ```
 
-Run it with Bash's `run_in_background`. A Claude thread is woken when it exits, so end your turn or get on with something else. Threadbear's docs say a Codex thread isn't woken by background work, so a Codex thread runs the script in the foreground (up to the 10-minute limit) or polls `$RUN/status`. Then read `$RUN/out-<name>.md`.
+Run it with Bash's `run_in_background`, and give that call a `timeout` above `LIMIT` (about `(LIMIT + 300) * 1000` ms, at most 7200000): the background default is 30 minutes, which stops a `LIMIT=3600` run before `seats_wait` reports. If a run is stopped anyway, `$RUN/status` says which seats finished; an `out-<name>.md` may be a partial answer. A Claude thread is woken when it exits, so end your turn or get on with something else. Threadbear's docs say a Codex thread isn't woken by background work, so a Codex thread runs the script in the foreground (up to the 10-minute limit) or polls `$RUN/status`. Then read `$RUN/out-<name>.md`.
 
 The seats, with the models and efforts from SKILL.md:
 
@@ -79,6 +79,8 @@ env -u CLAUDE_CONFIG_DIR claude auth status    # ~/.claude
 - OpenCode answers with its `opencode run --help` text, or `Invalid value for flag --help`: the brief reached it as flags, since it starts with `-`. `opencode_seat` passes it after `--` (since 1 Dec 2026), so keep that if you change the call.
 - Gemini `exit NOKEY`: `~/.config/gemini/api-key` is missing. Since 27 Nov 2026 it holds Convex's "internal coding tools" Gemini API key from Gautam Gupta (starts `AQ.`). Ask Mike to restore it via `ask_secret` rather than recreating a key yourself.
 - Gemini `Generate content input tokens per minute limit exceeded on Tier 1`: the key's per-minute rate limit (2M input tokens a minute), not the spend cap or the credit, so it's no reason to bother Mike or look at a bigger plan. `gemini_seat` waits these out through gemini-wait.py, and `wait-<name>.log` shows each wait. If one still kills a seat, the waits ran out (12 in a row) or the 429 wasn't marked per-minute: check the log, and fix gemini-wait.py rather than rerunning blind. A seat that waits a lot runs long, so give big reviews `LIMIT=3600`.
+- Antigravity `exit 3`: the turn ended for another reason than finishing (`max_tokens`, `refusal`). What it wrote is in `out-<name>.md`, but treat it as incomplete.
+- Gemini `exit NOBRIEF`: there was no `brief-<name>.md` for that seat name. Nothing was sent.
 - Antigravity `exit 4`: the agent answered with a capacity or quota error (the free plan did this often). Try another model, or send a Threadbear review to `gemini_seat` (leave other personal repos on Codex rather than billing Convex's key).
 - Antigravity `exit NOLOGIN`: not installed or not signed in. Run `agy_login` (above).
 - Antigravity `tool failed:` lines include requested file paths and a classified reason;

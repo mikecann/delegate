@@ -26,12 +26,20 @@ class ReadCommandsTest(unittest.TestCase):
                                      str(out), "", "ro"], env=env, capture_output=True,
                                     text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr)
-            return dict(zip(commands, json.loads(out.read_text())))
+            picks = json.loads(out.read_text())
+            return dict(zip(commands, picks)) if all(isinstance(c, str) for c in commands) else picks
 
     def test_nl_for_line_numbers_is_allowed_but_not_with_a_redirect(self):
         self.assertEqual(self.picks(["nl -ba some/file", "nl -ba file > out", "cat -n some/file"]),
                          {"nl -ba some/file": "allow", "nl -ba file > out": "reject",
                           "cat -n some/file": "allow"})
+
+    def test_an_mcp_tool_is_refused_whatever_kind_it_claims(self):
+        self.assertEqual(self.picks([
+            {"kind": "read", "title": "notion_fetch", "_meta": {"is_mcp_tool_call": True}},
+            {"kind": "search", "title": "gmail_search", "_meta": {"mcp": {"server": "gmail"}}},
+            {"kind": "read", "title": "view_file"},
+        ]), ["reject", "reject", "allow"])
 
 
 if __name__ == "__main__":

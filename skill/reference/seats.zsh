@@ -229,6 +229,13 @@ opencode_seat() {
 # wait-<name>.log.
 gemini_seat() {
   local name=$1 model=$2 effort=$3 key=~/.config/gemini/api-key
+  # The reading budget below is appended to the brief, so a misnamed brief would otherwise
+  # become a paid call on the budget alone that reports ok.
+  if [[ ! -s $RUN/brief-$name.md ]]; then
+    print -r -- "No brief at $RUN/brief-$name.md." > "$RUN/err-$name.log"
+    : > "$RUN/out-$name.md"; echo "$name exit NOBRIEF" >> "$RUN/status"
+    return 1
+  fi
   if [[ ! -s $key ]]; then
     print -r -- "No Gemini key at $key." > "$RUN/err-$name.log"
     : > "$RUN/out-$name.md"; echo "$name exit NOKEY" >> "$RUN/status"
@@ -279,7 +286,7 @@ _gemini_cost() {
   local name=$1 since=$2 db=~/.local/share/opencode/opencode.db dir=${DIR:A}
   [[ -r $db ]] || return 0
   /usr/bin/sqlite3 -readonly "file:$db?mode=ro" \
-    "select printf('US\$%.2f, %dk new + %dk cached input, %dk output', sum(cost), sum(tokens_input)/1000, sum(tokens_cache_read)/1000, sum(tokens_output+tokens_reasoning)/1000) from session_v2 where directory in ('${dir//\'/\'\'}', '${DIR//\'/\'\'}') and time_created >= $since" \
+    "select case when count(*) = 0 then 'no OpenCode session recorded, so no cost estimate' else printf('US\$%.2f, %dk new + %dk cached input, %dk output', sum(cost), sum(tokens_input)/1000, sum(tokens_cache_read)/1000, sum(tokens_output+tokens_reasoning)/1000) end from session_v2 where directory in ('${dir//\'/\'\'}', '${DIR//\'/\'\'}') and time_created >= $since" \
     > "$RUN/cost-$name.txt" 2>/dev/null
 }
 

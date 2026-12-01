@@ -309,8 +309,12 @@ class Session:
         kind = call.get("kind") or "other"
         title = call.get("title") or ""
         opts = p.get("options") or []
-        allowed = mode == "write" or kind in ALLOW or (
-            kind == "execute" and read_only_command((call.get("rawInput") or {}).get("CommandLine")))
+        meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
+        # An MCP server's tool is never a plain read, whatever kind it's labelled (Threadbear's
+        # Antigravity adapter refuses these too). None are configured today; this keeps it so.
+        from_mcp = bool(meta.get("is_mcp_tool_call") or meta.get("mcp"))
+        allowed = mode == "write" or not from_mcp and (kind in ALLOW or (
+            kind == "execute" and read_only_command((call.get("rawInput") or {}).get("CommandLine"))))
         want = "allow" if allowed else "reject"
         # Only a one-shot allow: an "always" grant could let later calls skip this check.
         # Any reject will do, since an "always" reject only refuses more.
