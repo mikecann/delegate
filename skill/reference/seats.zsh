@@ -175,6 +175,8 @@ grok_seat() {
 # (one more file, read even with the project off) is blanked, which reads as unset.
 # OpenCode 1 imports a folder's .opencode/plugins/*.js whatever it's told (1.19.5, 17 Nov
 # 2026), so a locked seat on 1 refuses a DIR with plugins up the tree.
+# The brief goes after --: every brief starts "- Working directory:", and without it 2.4.2
+# reads the brief as a cluster of short flags and prints its help (1 Dec 2026).
 # OPENCODE_BIN: another OpenCode to try (tests).
 opencode_seat() {
   local name=$1 model=$2 effort=$3 oc=${OPENCODE_BIN:-~/.opencode/bin/opencode} run=()
@@ -204,7 +206,7 @@ opencode_seat() {
     local empty; empty=$(mktemp -d "${TMPDIR:-/tmp}/delegate-opencode-config.XXXXXX") || exit 1
     cd "$DIR" && env OPENCODE_PURE=1 OPENCODE_DISABLE_PROJECT_CONFIG=1 OPENCODE_CONFIG_PROJECT_DISABLE=1 OPENCODE_CONFIG_DIR="$empty" OPENCODE_CONFIG= \
       OPENCODE_DISABLE_CLAUDE_CODE=1 OPENCODE_CONFIG_CONTENT="$cfg" \
-      taskpolicy -b timeout ${LIMIT:-900} "$oc" $run \
+      taskpolicy -b timeout ${LIMIT:-900} "$oc" $run -- \
       "$(< "$RUN/brief-$name.md")" < /dev/null > "$RUN/out-$name.md" 2> "$RUN/err-$name.log"
     local code=$?
     rm -rf "$empty"
