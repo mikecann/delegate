@@ -92,7 +92,7 @@ Don't get round it by pasting Convex code or details into a brief for another pr
 
 ## Access and risk
 
-- The CLI locks stop writes, and shell on every CLI except Codex, which runs commands in a sandbox that blocks writes. Every job can still read the whole disk (keys, other projects). For threads and write jobs, which can do more, the brief's rules are the guard.
+- The CLI locks stop writes. Shell is off on Claude, Grok and OpenCode, Antigravity allows only a few plain read commands, and Codex runs commands in a sandbox that blocks writes. Every job but OpenCode's can still read the whole disk (keys, other projects). For threads and write jobs, which can do more, the brief's rules are the guard.
 - Anything destructive, or outside the job's working directory, needs Mike's yes in chat for that specific job. Quote it in the brief (e.g. `Mike approved this in chat: "yes go for it"`). The same goes for a job posting, sending or buying anything.
 - Jobs that touch secrets stay in this thread or go to Opus, never Grok.
 - Browser work doesn't need this skill: see `~/.claude/rule-topics/browser-and-apps.md` (pages extensions can't reach, like the Chrome Web Store dashboard, go through `computercub`, not built-in computer use).

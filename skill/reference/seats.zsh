@@ -1,4 +1,4 @@
-# Run delegate jobs through the claude, codex, grok and opencode CLIs. Source this from a
+# Run delegate jobs through the claude, codex, grok and opencode CLIs, and Google's ACP server. Source this from a
 # zsh script, set RUN and DIR, start seats, then call seats_wait. See cli.md.
 #
 # Every flag here was tested on 2 Nov 2026 by asking the model to write a file, run a
@@ -6,9 +6,9 @@
 # the obvious flags fail open (see the notes on each seat).
 #
 #   RUN       absolute run folder, holds brief-<name>.md, and gets out-<name>.md,
-#             err-<name>.log and status
+#             err-<name>.log and status (gemini_seat adds cost-<name>.txt and wait-<name>.log)
 #   DIR       absolute folder the job works in: a scratch folder or a worktree
-#   RESEARCH  set to 1 to add web tools to the Claude and Grok locks
+#   RESEARCH  set to 1 to add web search and fetch to every seat's lock (Codex has the web anyway)
 #   WRITE     set to 1 to drop the locks, in a worktree or scratch folder only
 #   LIMIT     seconds before a seat is killed, default 900
 #
@@ -75,9 +75,10 @@ if [[ ! -o interactive ]]; then
 fi
 
 # claude_seat <name> <account> <model> <effort>
-# account: a login folder name (claude-1, claude-2, claude-3, claude-4), or "main" for
-# ~/.claude (Threadbear's claude-main), which must leave CLAUDE_CONFIG_DIR unset (setting
-# it, even to ~/.claude, picks a different keychain login). The login folders still live
+# account: a login folder name (claude-1, claude-2, claude-3, claude-4). "main" (~/.claude,
+# the old claude-main) has been signed out since 16 Nov 2026; it still works if signed in
+# again, and must leave CLAUDE_CONFIG_DIR unset (setting it, even to ~/.claude, picks a
+# different keychain login). The login folders still live
 # under "Token Stats/Accounts" though Token Stats itself was retired on 9 Nov 2026.
 # --allowedTools doesn't lock anything: Mike's permission mode is auto, so writes and shell
 # still ran. --tools removes the tools, and --strict-mcp-config removes Gmail, Notion and
@@ -151,7 +152,8 @@ grok_seat() {
     taskpolicy -b timeout ${LIMIT:-900} grok --prompt-file "$RUN/brief-$name.md" -m "$model" --effort "$effort" $lock \
       --cwd "$DIR" > "$RUN/out-$name.md" 2> "$RUN/err-$name.log" < /dev/null
     local code=$?
-    grep -q 'name no tool' "$RUN/err-$name.log" && code=UNLOCKED
+    # One unknown name says "names no tool", several "name no tool" (grok 1.0.97).
+    grep -qE 'names? no tool, so other tools stay available' "$RUN/err-$name.log" && code=UNLOCKED
     echo "$name exit $code" >> "$RUN/status"
   ) &
 }
@@ -299,8 +301,8 @@ _gemini_cost() {
 # unmodified antigravity-acp server (the ACP Registry build) driven over ACP by
 # agy-acp.py, signed in with Mike's Google account. Google's FAQ says wrapping its agents
 # in another agent can suspend the account; Mike chose to take that risk on 19 Nov 2026.
-# The lock is ACP's permission flow (see agy-acp.py): only read and search tool calls are
-# allowed, fetch too with RESEARCH, everything with WRITE. It's signed in from Antigravity's
+# The lock is ACP's permission flow (see agy-acp.py): only reads and one plain grep, ls, cat,
+# head, tail, wc, stat or nl are allowed, search and fetch too with RESEARCH, everything with WRITE. It's signed in from Antigravity's
 # own ~/.gemini/antigravity-acp, the login Threadbear's Gemini threads use too (moved there
 # from ~/.delegate/agy-home on 20 Nov 2026). Any MCP tool it has is refused by the lock. model is a
 # value from the session's model list, e.g. gemini-4-neon (agy_models lists them); empty keeps the default.
@@ -381,7 +383,7 @@ agy_seat() {
 
 # Waits for every seat, then prints how each went. A CLI can exit 0 with no answer, so a
 # seat only counts as ok with a non-empty answer. 124 means it hit LIMIT, STALLED that an
-# agy_seat went quiet twice. A Gemini API key
+# agy_seat went quiet (twice, or once in a WRITE job or with no room in LIMIT to retry). A Gemini API key
 # over its monthly spend cap answers 403 "Spend cap breached" on every call (19 Nov 2026),
 # which only Mike can lift, so that one is named rather than left in the log.
 seats_wait() {
@@ -390,7 +392,7 @@ seats_wait() {
   while read -r line; do
     name=${line%% *}; code=${line##* }
     if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name"
-    elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet twice, carry on without it)"
+    elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet, see the stalled: lines in err-$name.log; carry on without it)"
     elif grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
     else echo "FAILED  $name (exit $code, see err-$name.log)"; fi
     [[ -s $RUN/cost-$name.txt ]] && echo "        cost $(< $RUN/cost-$name.txt)"

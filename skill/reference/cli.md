@@ -41,10 +41,10 @@ Any mix of seats in one script runs in parallel. The script can set `LIMIT` (sec
 | Mode | Set | What it can do |
 |---|---|---|
 | Read-only (default) | nothing | read the disk and answer, no writes. Claude, Grok and OpenCode have no shell, and OpenCode can't read outside `DIR`. Codex runs shell commands in a sandbox that blocks writes, because that's how it reads files. Claude and Grok have no web. Codex does |
-| Research | `RESEARCH=1` | also search and fetch the web on Claude, Grok and OpenCode |
+| Research | `RESEARCH=1` | also search and fetch the web on Claude, Grok, OpenCode and Antigravity |
 | Write | `WRITE=1` | edit and run things. Only ever in a worktree or scratch folder ([worktrees.md](worktrees.md)) |
 
-- Read-only locks stop writes, but all of them can still read keys and other projects, so keep secrets out of it ("Access and risk" in SKILL.md).
+- Read-only locks stop writes, but all of them except OpenCode can still read keys and other projects, so keep secrets out of it ("Access and risk" in SKILL.md).
 - A read-only Codex seat can still run commands, builds included. Nothing turns that off without also stopping it reading files, so the brief tells it not to build or run test suites.
 - Every seat runs at background priority (`taskpolicy -b`), and so does anything it starts, so a child's work stays off the cores Mike is using.
 - Grok's X search tools can't go in its read-only lock. For "what are people saying on X", use `WRITE=1` with `DIR` set to an empty scratch folder.
@@ -58,7 +58,7 @@ Any mix of seats in one script runs in parallel. The script can set `LIMIT` (sec
 - Sign in (first time, or after `exit NOLOGIN`): run `source seats.zsh; agy_login` in the background. It installs the server if needed and prints a `Sign in here:` link. Open it in Mike's personal Chrome profile with `browserbear open <link> --profile mike.cann@gmail.com`, pick mike.cann@gmail.com and click Sign in (no password was needed on 19 Nov 2026). It prints the plan when done.
 - How much of the plan is left: `source seats.zsh; agy_usage` prints the Gemini models' weekly and 5-hour windows (and the Claude/GPT group's). The server answers `/usage` itself, so it costs no quota.
 - Models depend on the plan: `source seats.zsh; agy_models` lists them. On 19 Nov 2026 it went from only `gemini-3.8-flash` to `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-argon`, `gemini-4-hydrogen` and `gemini-3.8-flash`.
-- To try a newer server, set `AGY_VERSION` and check `session/new` answers within a minute before switching. The registry's current build is at `https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json`.
+- To try a newer server, set `AGY_VERSION` after the `source` line (seats.zsh pins it to 1.4.5 when sourced) and check `session/new` answers within a minute before switching. The registry's current build is at `https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json`.
 
 ## Checking who pays
 
@@ -72,7 +72,7 @@ env -u CLAUDE_CONFIG_DIR claude auth status    # ~/.claude
 ## When it goes wrong
 
 - `FAILED <name> (exit 124)`: it hit `LIMIT`. Split the job or raise the limit. For `agy_seat`, an empty answer does not prove it hung: Gemini can think silently. The startup log says when `LIMIT` is shorter than the prompt silence watchdog.
-- Stopping the run script (TaskStop, Ctrl-C, `kill`) stops every seat it started, and everything under them, within about 3 seconds (since 23 Nov 2026). Only `kill -9` of the script skips that: then find the seats with `ps -axo pid,ppid,command | grep -E 'timeout [0-9]+ '` (parent 1, its run folder in the command) and kill each `timeout` and anything under it, `agy_acp_server.par` included.
+- Stopping the run script (TaskStop, Ctrl-C, `kill`) stops every seat it started, and everything under them, within about 3 seconds (since 23 Nov 2026). Only `kill -9` of the script skips that: then find the seats with `ps -axo pid,ppid,command | grep -E 'timeout [0-9]+ '`: each one's parent is a zsh with parent 1, running the run script's command line (for codex, grok and agy seats the run folder is in the `timeout` command too). Kill each `timeout` and anything under it, `agy_acp_server.par` included, then that zsh.
 - `FAILED <name> (stalled ...)`, status `exit STALLED`: an `agy_seat` got no event from the agent for 20 minutes twice, or for 2 minutes during the handshake before the prompt (`initialize`, `session/new`), which should answer in seconds (agy-acp.py retries once from a fresh server first, unless it's a `WRITE` job or `LIMIT` has no room for another window of the phase that stalled; `err-<name>.log` has a `stalled:` line for each, naming the request). A healthy review can be silent for 10 minutes while it thinks (measured 20 Nov 2026), hence 20. With the default `LIMIT` of 900 only the handshake watch can fire first; the 20-minute one matters for `LIMIT=3600` jobs like fix reviews. On 20 Nov 2026 one review went quiet like this after a refused command and sat idle for 39 minutes until it was killed by hand. Carry on without it. `AGY_STALL` and `AGY_INIT_STALL` (seconds) change the prompt and handshake waits for one script. On 23 Nov 2026 reviews sat 20 minutes in `initialize`, twice, before the handshake got its own window.
 - A seat that exits 0 with an empty answer counts as failed. Look in `err-<name>.log`. Codex's answer is in `out-<name>.md` and everything else it prints is in the log.
 - OpenCode `401 api_key_expired`: its Zen key has run out. Mike makes a new one at opencode.ai/console/account#api-keys (Default Chrome profile, model request and usage read access only) and it goes into `~/.local/share/opencode/auth.json` under `opencode.key`.
