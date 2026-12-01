@@ -26,7 +26,7 @@ Run it with Bash's `run_in_background`, and give that call a `timeout` above `LI
 The seats, with the models and efforts from SKILL.md:
 
 ```zsh
-claude_seat <name> main|claude-1|claude-2|claude-3 <model> <effort>
+claude_seat <name> claude-1|claude-2|claude-3|claude-4 <model> <effort>
 codex_seat  <name> <model> <effort>
 grok_seat   <name> <model> <effort>
 opencode_seat <name> opencode/<model> <effort>   # effort is low, high or max

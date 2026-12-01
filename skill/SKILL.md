@@ -38,8 +38,8 @@ Threadbear's pools already move threads between Claude and Codex logins as they 
 
 ## Routes
 
-- **Read-only answers, panels, and anything for Grok:** the CLIs, through [reference/cli.md](reference/cli.md). Grok isn't a Threadbear account, and a Threadbear thread can't be read-only.
-- **A Claude or Codex job Mike wants to watch or take over:** a new thread, with `create_thread` or `tb new`. Pass the whole brief, `pool` (`claude` or `codex`), `model`, `effort`, `folder`, `title` and `why`. Convex work sets `account: "claude-2"` instead of a pool, because a Convex repo outside `~/dev/convex` would otherwise land on a personal login. A thread doesn't report back by itself, so read it later with `read_thread`, or add `--wait` to `tb new` in a background Bash to get the transcript when it finishes. A thread has full access, so a write job's `folder` is a worktree.
+- **Read-only answers, panels, and anything for Grok:** the CLIs, through [reference/cli.md](reference/cli.md). A Threadbear thread can't be read-only.
+- **A Claude or Codex job Mike wants to watch or take over:** a new thread, with `create_thread` or `tb new`. Pass the whole brief, `pool` (`claude`, the Main pool, which holds the Codex logins too; there's no `codex` pool, checked with `tb pools` 1 Dec 2026), `model`, `effort`, `folder`, `title` and `why`. Convex work sets `account: "claude-2"` instead of a pool, because a Convex repo outside `~/dev/convex` would otherwise land on a personal login. A thread doesn't report back by itself, so read it later with `read_thread`, or add `--wait` to `tb new` in a background Bash to get the transcript when it finishes. A thread has full access, so a write job's `folder` is a worktree.
 
 ## Models
 
@@ -58,7 +58,7 @@ Muse is gone: Mike cancelled it and its paid model stopped on 13 Nov 2026, so do
 
 `gemini_seat` uses Convex's "internal coding tools" Gemini API key at `~/.config/gemini/api-key` (sent by Gautam Gupta on 27 Nov 2026, billed to Convex's GCP/Gemini credits). Use it for Convex work, and as Threadbear's fallback when `agy_seat` fails (Threadbear moved back to `agy_seat` on 1 Dec 2026). Keep its reviews lean (`gemini_seat` appends a reading budget to the brief and `seats_wait` prints each run's cost). If it ever returns 403 "Spend cap breached", tell Mike rather than raising a cap. These IDs were current on 2 Nov 2026. If one has gone stale, `list_accounts` shows Claude and Codex models, and `grok models` shows Grok's.
 
-A Claude seat on the CLI has no pool, so it names a login: any Claude login but `claude-2` for personal work, whichever has most room in Threadbear's `list_accounts` (its `claude-main` is `main` here). Skip one under 10% or at its limit. Outside Threadbear, `tb accounts` lists the logins without their room: use the one starred `*` if it's a Claude login (Threadbear stars the login with most room, never `claude-2`); if it's Codex, ask Mike which Claude login to use. (Token Stats and `token-stats limits` were retired on 9 Nov 2026; checked 13 Nov 2026.) Go through [seats.zsh](reference/seats.zsh) rather than running `claude` yourself: a plain `claude` in a thread inherits that thread's login.
+A Claude seat on the CLI has no pool, so it names a login: any Claude login but `claude-2` for personal work, whichever has most room in Threadbear's `list_accounts` (`claude-1`, `claude-3` or `claude-4`; `main`, the old `claude-main`, has been signed out since 16 Nov 2026). Skip one under 10% or at its limit. Outside Threadbear, `tb accounts --json` lists each login's room: use the Claude login with most, never `claude-2` (the `*` in plain `tb accounts` marks where new threads start, not the most room; checked 1 Dec 2026). (Token Stats and `token-stats limits` were retired on 9 Nov 2026; checked 13 Nov 2026.) Go through [seats.zsh](reference/seats.zsh) rather than running `claude` yourself: a plain `claude` in a thread inherits that thread's login.
 
 ## The Convex rule
 
@@ -95,7 +95,7 @@ Don't get round it by pasting Convex code or details into a brief for another pr
 - The CLI locks stop writes, and shell on every CLI except Codex, which runs commands in a sandbox that blocks writes. Every job can still read the whole disk (keys, other projects). For threads and write jobs, which can do more, the brief's rules are the guard.
 - Anything destructive, or outside the job's working directory, needs Mike's yes in chat for that specific job. Quote it in the brief (e.g. `Mike approved this in chat: "yes go for it"`). The same goes for a job posting, sending or buying anything.
 - Jobs that touch secrets stay in this thread or go to Opus, never Grok.
-- Browser work doesn't need this skill: see "Browser work" in CLAUDE.md. Where Chrome blocks extensions (the Chrome Web Store dashboard), a Codex thread's desktop control (`cua.getApp("com.google.Chrome")`) can still drive it, so say so in that brief.
+- Browser work doesn't need this skill: see `~/.claude/rule-topics/browser-and-apps.md` (pages extensions can't reach, like the Chrome Web Store dashboard, go through `computercub`, not built-in computer use).
 
 ## Writing the brief
 
@@ -158,4 +158,4 @@ For a decision worth several opinions, send the same neutral question to Codex, 
 
 - A failed CLI job: `seats_wait` names it, and [reference/cli.md](reference/cli.md) has the usual causes. A panel carries on without a seat that failed. Don't report on a job you got no answer from.
 - A stalled Gemini seat: `agy_seat` watches its session, and if the agent sends nothing for 20 minutes (2 minutes during the handshake before the prompt) it ends it and retries once from scratch (a healthy review can think silently for 10). A second stall, or a first one without another window of `LIMIT` left, ends the seat with `FAILED <name> (stalled ...)` in `seats_wait` instead of waiting out the whole `LIMIT`. Don't rerun it: use the other seats' answers, and for a fix review that still counts as the cross-lab review if Codex answered.
-- A provider that needs signing in again: only Mike can do that, so tell him which one and carry on without it. He can use `claude auth login` for `main`, `CLAUDE_CONFIG_DIR="<its folder>" claude auth login` for the others, and `codex login` or `grok login`. Never write to credential files or the keychain yourself.
+- A provider that needs signing in again: only Mike can do that, so tell him which one and carry on without it. He can use `CLAUDE_CONFIG_DIR="<its folder>" claude auth login` for a Claude login, and `codex login` or `grok login`. Never write to credential files or the keychain yourself.

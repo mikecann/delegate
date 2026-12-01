@@ -114,6 +114,8 @@ claude_seat() {
 _codex_bin() {
   if codex --version >/dev/null 2>&1; then print codex; return; fi
   local tb="$HOME/Library/Application Support/Threadbear/tools/codex/current/node_modules/.bin/codex"
+  # Since Codex 0.172.0 (1 Dec 2026) Threadbear installs it without the .bin link.
+  [[ -x $tb ]] || tb="${tb%/.bin/codex}/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex"
   print -u2 "delegate: the codex on PATH ($(command -v codex || echo none)) doesn't start: $(codex --version 2>&1 | grep -m1 -v '^ *at ')"
   print -u2 "  Fix: npm install -g @openai/codex@latest, then check codex --version."
   "$tb" --version >/dev/null 2>&1 || return 1
@@ -216,9 +218,9 @@ opencode_seat() {
 
 # gemini_seat <name> <model> <effort>
 # Google's models on Convex's "internal coding tools" Gemini API key (from Gautam Gupta,
-# 27 Nov 2026), through OpenCode with opencode_seat's lock. Used for Convex and Threadbear
-# reviews; agy_seat (below, Mike's personal Google AI Ultra plan) stays for other personal
-# repos. model is a Gemini API name such as gemini-4-neon. The brief gets the reading budget
+# 27 Nov 2026), through OpenCode with opencode_seat's lock. Used for Convex reviews and as
+# Threadbear's fallback; agy_seat (below, Mike's personal Google AI Ultra plan) is the default
+# for Threadbear and other personal repos. model is a Gemini API name such as gemini-4-neon. The brief gets the reading budget
 # below appended, and the run's cost lands in
 # cost-<name>.txt. The key only reaches OpenCode through the environment of this seat's own
 # subshell.
@@ -389,7 +391,7 @@ seats_wait() {
     name=${line%% *}; code=${line##* }
     if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name"
     elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet twice, carry on without it)"
-    elif grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; use agy_seat meanwhile)"
+    elif grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
     else echo "FAILED  $name (exit $code, see err-$name.log)"; fi
     [[ -s $RUN/cost-$name.txt ]] && echo "        cost $(< $RUN/cost-$name.txt)"
   done < "$RUN/status"
