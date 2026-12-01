@@ -39,12 +39,16 @@ import time
 # assignments) is refused. The shell still expands braces and globs after this check, so
 # only programs with no option that writes or runs anything are listed: no find
 # (`{-exec,touch}` expands to -exec, Codex review 19 Nov 2026), no rg (--pre), no sort (-o).
-READ_COMMANDS = {"grep", "egrep", "fgrep", "ls", "cat", "head", "tail", "wc", "stat"}
+# nl went in on 1 Dec 2026: Gemini fix reviews kept asking for `nl -ba` line numbers, and
+# after a few refusals two of three seats decided they couldn't read the repo at all.
+READ_COMMANDS = {"grep", "egrep", "fgrep", "ls", "cat", "head", "tail", "wc", "stat", "nl"}
 
 READ_GUIDANCE = """Read-only tool guidance from the client:
 - File reads are allowed. To discover real filenames, use one plain ls or grep command;
-  cat, head, tail, wc and stat are also allowed. Do not guess a series of filenames.
+  cat, head, tail, wc, stat and nl are also allowed. Do not guess a series of filenames.
 - No command chains, pipes, redirects, shell substitutions or other commands are allowed.
+- A refused command only means that command: use another allowed one (cat -n or nl -ba for
+  line numbers). It doesn't mean you can't read the repo.
 - A symlink may resolve outside the workspace and be refused by the server. If a source
   is unavailable, use the supplied code or report the limitation instead of retrying it.
 """
