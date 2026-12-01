@@ -48,6 +48,23 @@ class GeminiSeatTest(unittest.TestCase):
         self.assertNotIn("US$0.00", cost)
         self.assertIn("no OpenCode session", cost)
 
+    def test_cost_counts_only_this_seats_model_in_a_folder_with_an_apostrophe(self):
+        self.env["DIR"] = folder = os.path.join(self.t, "Mike's repo")
+        os.makedirs(folder)
+        db = pathlib.Path(self.home, ".local", "share", "opencode", "opencode.db")
+        db.parent.mkdir(parents=True)
+        with sqlite3.connect(db) as conn:
+            conn.execute("create table session_v2 (directory text, time_created integer, model text, cost real,"
+                         " tokens_input integer, tokens_cache_read integer, tokens_output integer,"
+                         " tokens_reasoning integer)")
+            for model, cost in (("gemini-4-neon", 1.25), ("gpt-6.1-sol", 9.0)):
+                conn.execute("insert into session_v2 values (?, 10, ?, ?, 1000, 0, 2000, null)",
+                             (folder, '{"id":"%s","providerID":"google"}' % model, cost))
+        self.zsh("_gemini_cost gm 0 gemini-4-neon")
+        cost = pathlib.Path(self.run_dir, "cost-gm.txt").read_text()
+        self.assertIn("US$1.25", cost)
+        self.assertIn("2k output", cost)
+
 
 if __name__ == "__main__":
     unittest.main()

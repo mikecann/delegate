@@ -234,7 +234,7 @@ gemini_seat() {
   if [[ ! -s $RUN/brief-$name.md ]]; then
     print -r -- "No brief at $RUN/brief-$name.md." > "$RUN/err-$name.log"
     : > "$RUN/out-$name.md"; echo "$name exit NOBRIEF" >> "$RUN/status"
-    return 1
+    return 0  # the status line reports it; 1 would end a set -e script and its other seats
   fi
   if [[ ! -s $key ]]; then
     print -r -- "No Gemini key at $key." > "$RUN/err-$name.log"
@@ -263,7 +263,7 @@ gemini_seat() {
       while kill -0 $seat 2>/dev/null; do wait $seat; done
     fi
     kill $proxy 2>/dev/null; rm -f "$portf"
-    _gemini_cost "$name" $since
+    _gemini_cost "$name" $since "$model"
   ) &
 }
 
@@ -283,10 +283,12 @@ Every file you read stays in your context and is billed again on every later ste
 # prints. Google's bill can come out higher than this (19 Nov 2026: about US$29 here against
 # a cap alert at US$45), so it's a guide, not the bill.
 _gemini_cost() {
-  local name=$1 since=$2 db=~/.local/share/opencode/opencode.db dir=${DIR:A}
+  local name=$1 since=$2 model=$3 db=~/.local/share/opencode/opencode.db dir=${DIR:A} q="'"
   [[ -r $db ]] || return 0
+  # Single quotes doubled for SQL (a "\'" in the replacement would stay a backslash), and only
+  # this seat's model, so parallel seats sharing DIR don't count each other's sessions.
   /usr/bin/sqlite3 -readonly "file:$db?mode=ro" \
-    "select case when count(*) = 0 then 'no OpenCode session recorded, so no cost estimate' else printf('US\$%.2f, %dk new + %dk cached input, %dk output', sum(cost), sum(tokens_input)/1000, sum(tokens_cache_read)/1000, sum(tokens_output+tokens_reasoning)/1000) end from session_v2 where directory in ('${dir//\'/\'\'}', '${DIR//\'/\'\'}') and time_created >= $since" \
+    "select case when sum(cost) is null then 'no OpenCode session recorded, so no cost estimate' else printf('US\$%.2f, %dk new + %dk cached input, %dk output', sum(cost), coalesce(sum(tokens_input), 0)/1000, coalesce(sum(tokens_cache_read), 0)/1000, sum(coalesce(tokens_output, 0) + coalesce(tokens_reasoning, 0))/1000) end from session_v2 where directory in ('${dir//$q/$q$q}', '${DIR//$q/$q$q}') and time_created >= $since${model:+ and model like '%\"id\":\"${model//$q/$q$q}\"%'}" \
     > "$RUN/cost-$name.txt" 2>/dev/null
 }
 

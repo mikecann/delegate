@@ -39,7 +39,8 @@ class ReadCommandsTest(unittest.TestCase):
             {"kind": "read", "title": "notion_fetch", "_meta": {"is_mcp_tool_call": True}},
             {"kind": "search", "title": "gmail_search", "_meta": {"mcp": {"server": "gmail"}}},
             {"kind": "read", "title": "view_file"},
-        ]), ["reject", "reject", "allow"])
+            {"kind": "read", "title": "notion_fetch", "_meta": {"mcp": {}}},
+        ]), ["reject", "reject", "allow", "reject"])
 
 
 if __name__ == "__main__":

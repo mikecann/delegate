@@ -294,6 +294,8 @@ class Session:
                 call = self.tool_calls.setdefault(call_id, {})
                 paths = tool_paths(u) or call.get("paths", [])
                 call["paths"] = paths
+                # A permission request may leave out _meta that an earlier frame had, so remember it.
+                call["mcp"] = call.get("mcp", False) or is_mcp_call(u)
                 if kind == "tool_call":
                     log(f"tool: {u.get('kind')} {u.get('title')!r} {u.get('status') or ''}")
                 if u.get("status") == "failed":
@@ -309,11 +311,11 @@ class Session:
         kind = call.get("kind") or "other"
         title = call.get("title") or ""
         opts = p.get("options") or []
-        meta = call.get("_meta") if isinstance(call.get("_meta"), dict) else {}
-        # An MCP server's tool is never a plain read, whatever kind it's labelled (Threadbear's
-        # Antigravity adapter refuses these too). None are configured today; this keeps it so.
-        from_mcp = bool(meta.get("is_mcp_tool_call") or meta.get("mcp"))
-        allowed = mode == "write" or not from_mcp and (kind in ALLOW or (
+        # An MCP server's tool is never a plain read, whatever kind it's labelled, and isn't
+        # allowed in WRITE seats either, as the other seats keep MCP off (Threadbear's Antigravity
+        # adapter refuses these too). None are configured today; this keeps it so.
+        from_mcp = is_mcp_call(call) or is_mcp_call(p) or self.tool_calls.get(call.get("toolCallId"), {}).get("mcp", False)
+        allowed = not from_mcp and (mode == "write" or kind in ALLOW or (
             kind == "execute" and read_only_command((call.get("rawInput") or {}).get("CommandLine"))))
         want = "allow" if allowed else "reject"
         # Only a one-shot allow: an "always" grant could let later calls skip this check.
@@ -328,6 +330,11 @@ class Session:
         log(f"permission: {want} {kind} {title!r}")
         self.write({"jsonrpc": "2.0", "id": msg["id"],
                     "result": {"outcome": {"outcome": "selected", "optionId": pick["optionId"]}}})
+
+
+def is_mcp_call(frame):
+    meta = frame.get("_meta") if isinstance(frame, dict) else None
+    return isinstance(meta, dict) and (bool(meta.get("is_mcp_tool_call")) or "mcp" in meta)
 
 
 def run(s):
