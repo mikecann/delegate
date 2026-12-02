@@ -87,14 +87,28 @@ fi
 # still ran. --tools removes the tools, and --strict-mcp-config removes Gmail, Notion and
 # the rest, which --tools leaves in place.
 claude_seat() {
-  local name=$1 account=$2 model=$3 effort=$4 cfg=() lock=() priority=($(_seat_priority))
-  [[ $account != main ]] && cfg=("CLAUDE_CONFIG_DIR=$HOME/Library/Application Support/Token Stats/Accounts/$account")
+  local name=$1 account=$2 model=$3 effort=$4 cfg=() lock=() priority=($(_seat_priority)) dir="$HOME/.claude"
+  if [[ $account != main ]]; then
+    dir="$HOME/Library/Application Support/Token Stats/Accounts/$account"
+    cfg=("CLAUDE_CONFIG_DIR=$dir")
+  fi
   if [[ -z $WRITE ]]; then
     lock=(--tools "Read,Glob,Grep${RESEARCH:+,WebSearch,WebFetch}")
   fi
   (
     trap : TERM INT HUP
     unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
+    local tok=""
+    if [[ -f "$dir/threadbear-token.json" ]]; then
+      tok=$(/usr/bin/python3 -c 'import json, re, sys
+try:
+  t = json.load(open(sys.argv[1])).get("token", "")
+  if isinstance(t, str) and re.match(r"^sk-ant-oat01-[A-Za-z0-9_-]{40,}$", t):
+    sys.stdout.write(t)
+except Exception:
+  pass' "$dir/threadbear-token.json" 2>/dev/null)
+      [[ -n $tok ]] && cfg+=("CLAUDE_CODE_OAUTH_TOKEN=$tok")
+    fi
     cd "$DIR" && _seat_clean $cfg taskpolicy $priority timeout ${LIMIT:-900} claude -p --model "$model" --effort "$effort" \
       $lock --strict-mcp-config --no-session-persistence \
       < "$RUN/brief-$name.md" > "$RUN/out-$name.md" 2> "$RUN/err-$name.log"
@@ -102,7 +116,9 @@ claude_seat() {
   ) &
 }
 
-# codex_seat <name> <model> <effort>
+# codex_seat <name> <model> <effort> [account]
+# account: optional login folder name (e.g. codex-1 for Convex's OpenAI Codex login,
+# under "Token Stats/Accounts" or "Threadbear/accounts"), or "main"/omitted for ~/.codex.
 # -s read-only stops writes but not shell: Codex reads files by running commands, so
 # commands still run inside a sandbox that blocks writes and some binaries (ps), and a
 # reviewer can still start a build (xcodebuild, 5 Nov 2026). --disable shell_tool
@@ -130,13 +146,18 @@ _codex_bin() {
 }
 
 codex_seat() {
-  local name=$1 model=$2 effort=$3 sandbox=read-only bin priority=($(_seat_priority))
+  local name=$1 model=$2 effort=$3 account=${4:-${CODEX_ACCOUNT:-}} sandbox=read-only bin priority=($(_seat_priority)) cfg=()
   [[ -n $WRITE ]] && sandbox=workspace-write
+  if [[ -n $account && $account != main ]]; then
+    local dir="$HOME/Library/Application Support/Token Stats/Accounts/$account"
+    [[ -d $dir ]] || dir="$HOME/Library/Application Support/Threadbear/accounts/$account"
+    cfg=("CODEX_HOME=$dir")
+  fi
   bin=$(_codex_bin 2>>"$RUN/err-$name.log") || { echo "$name exit NOCODEX" >> "$RUN/status"; return; }
   (
     trap : TERM INT HUP
     unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
-    taskpolicy $priority timeout ${LIMIT:-900} "$bin" exec --ignore-user-config --disable apps --disable plugins \
+    env $cfg taskpolicy $priority timeout ${LIMIT:-900} "$bin" exec --ignore-user-config --disable apps --disable plugins \
       -m "$model" -c "model_reasoning_effort=\"$effort\"" -s $sandbox --skip-git-repo-check \
       -C "$DIR" -o "$RUN/out-$name.md" - < "$RUN/brief-$name.md" >> "$RUN/err-$name.log" 2>&1
     echo "$name exit $?" >> "$RUN/status"
@@ -310,8 +331,8 @@ _gemini_cost() {
 # agy_seat <name> <model>
 # Google's models on Mike's Google AI subscription, the way T3 Code runs them: Google's own
 # unmodified antigravity-acp server (the ACP Registry build) driven over ACP by
-# agy-acp.py, signed in with Mike's Google account. Google's FAQ says wrapping its agents
-# in another agent can suspend the account; Mike chose to take that risk on 19 Nov 2026.
+# agy-acp.py, signed in with Mike's Google account. Google's 30 Nov 2026 terms allow
+# calling the harness from other harnesses; never reuse its OAuth token ourselves.
 # The lock is ACP's permission flow (see agy-acp.py): only reads and one plain grep, egrep,
 # fgrep, ls, cat, head, tail, wc, stat or nl are allowed, search and fetch too with RESEARCH, everything with WRITE. It's signed in from Antigravity's
 # own ~/.gemini/antigravity-acp, the login Threadbear's Gemini threads use too (moved there
@@ -397,7 +418,9 @@ agy_seat() {
 # seat only counts as ok with a non-empty answer. 124 means it hit LIMIT, STALLED that an
 # agy_seat went quiet (twice, or once in a WRITE job or with no room in LIMIT to retry). A Gemini API key
 # over its monthly spend cap answers 403 "Spend cap breached" on every call (19 Nov 2026),
-# which only Mike can lift, so that one is named rather than left in the log.
+# which only Mike can lift, so that one is named rather than left in the log. Only for
+# gemini_seat (gemini-wait.py always opens wait-<name>.log): Codex copies the brief into its log, so a
+# brief that quotes the error made a Codex failure read as a spend cap (2 Dec 2026).
 seats_wait() {
   wait
   local line name code
@@ -405,7 +428,7 @@ seats_wait() {
     name=${line%% *}; code=${line##* }
     if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name"
     elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet, see the stalled: lines in err-$name.log; carry on without it)"
-    elif grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
+    elif [[ -e $RUN/wait-$name.log ]] && grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
     else echo "FAILED  $name (exit $code, see err-$name.log)"; fi
     [[ -s $RUN/cost-$name.txt ]] && echo "        cost $(< $RUN/cost-$name.txt)"
   done < "$RUN/status"

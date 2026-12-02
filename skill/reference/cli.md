@@ -27,7 +27,7 @@ The seats, with the models and efforts from SKILL.md:
 
 ```zsh
 claude_seat <name> claude-1|claude-2|claude-3|claude-4 <model> <effort>
-codex_seat  <name> <model> <effort>
+codex_seat  <name> <model> <effort> [account]   # optional account, e.g. codex-1 for Convex's OpenAI Codex login (Convex & Threadbear)
 grok_seat   <name> <model> <effort>
 opencode_seat <name> opencode/<model> <effort>   # effort is low, high or max
 gemini_seat <name> <model> <effort>   # Convex Gemini reviews (Threadbear's fallback), e.g. gemini-4-neon high; OpenCode's lock, Convex's Gemini API key
