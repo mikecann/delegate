@@ -148,6 +148,23 @@ class StallTest(unittest.TestCase):
         answer = "I'll start by reading the diff.\n\n" + failure
         self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer), 6, self.err)
 
+    def test_harness_crash_with_no_line_break_is_not_a_review(self):
+        failure = pathlib.Path(HERE, "fixtures", "agy-harness-exit1006.txt").read_text()
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER="Checking the diff." + failure), 6, self.err)
+
+    def test_crash_after_a_quoted_crash_is_not_a_review(self):
+        failure = pathlib.Path(HERE, "fixtures", "agy-harness-exit1006.txt").read_text()
+        answer = "The log said:\n```text\n" + failure + "\n```\nNow checking the fix.\n" + failure
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer), 6, self.err)
+
+    def test_lost_connection_is_not_a_review(self):
+        answer = "Reading files.\nAgent connection was lost and could not be re-established: closed"
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer), 6, self.err)
+
+    def test_usage_limit_is_a_quota_error(self):
+        answer = "Usage Limit Reached\n\nYou have reached your current quota for this period."
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer), 4, self.err)
+
     def test_valid_review_quoting_the_harness_error_still_succeeds(self):
         failure = pathlib.Path(HERE, "fixtures", "agy-harness-exit1006.txt").read_text()
         answer = "P2: the runner counts a harness crash as a completed review. The log was:\n\n```text\n" + failure + "\n```"

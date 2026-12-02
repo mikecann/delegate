@@ -372,13 +372,19 @@ def run(s):
     # error. Match the server's terminal diagnostic at the start, not a quoted error
     # inside an otherwise valid review. Keep the diagnostic in out_path for inspection.
     answer = "".join(s.answer).strip()
-    if code == 0 and re.match(r"(No capacity available|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED)", answer):
+    if code == 0 and re.match(r"(No capacity available|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED|Usage Limit Reached)", answer):
         log("agent error: " + answer[:500])
         code = 4
-    # It can come after some streamed text too ("I'll review the diff..." then the crash), so
-    # look at every line start, but not inside a code block a real review quotes it in.
-    crash = re.search(r"(?m)^(Agent execution error: Harness process exited unexpectedly|received model response error: doRequest: error sending request:)", answer)
-    if code == 0 and crash and "```" not in answer[crash.start():]:
+    # It can come after some streamed text too, with or without a line break before it
+    # ("Checking the diff.Agent execution error: ..."), and 1.5.2 also ends a turn this way
+    # when its connection can't be rebuilt or the plan's usage runs out. Judge by the last
+    # one: a real failure ends the turn, so no code block (a review quoting it) comes after.
+    found = list(re.finditer(r"Agent execution error: Harness process exited unexpectedly|received model response error: doRequest: error sending request:|Agent connection was lost and could not be re-established|Usage Limit Reached\s+You have reached your current quota", answer))
+    crash = found[-1] if found else None
+    if code == 0 and crash and crash.group().startswith("Usage Limit") and "```" not in answer[crash.start():]:
+        log("agent error: " + answer[crash.start():][:500])
+        code = 4
+    elif code == 0 and crash and "```" not in answer[crash.start():]:
         log("agent execution failed: " + answer[:500])
         code = AGENT_FAILED
     return code

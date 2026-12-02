@@ -100,7 +100,7 @@ claude_seat() {
     unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     local tok=""
     if [[ -f "$dir/threadbear-token.json" ]]; then
-      tok=$(/usr/bin/python3 -c 'import json, re, sys
+      tok=$(/usr/bin/python3 -I -c 'import json, re, sys
 try:
   t = json.load(open(sys.argv[1])).get("token", "")
   if isinstance(t, str) and re.match(r"^sk-ant-oat01-[A-Za-z0-9_-]{40,}$", t):
@@ -146,7 +146,7 @@ _codex_bin() {
 }
 
 codex_seat() {
-  local name=$1 model=$2 effort=$3 account=${4:-${CODEX_ACCOUNT:-}} sandbox=read-only bin priority=($(_seat_priority)) cfg=()
+  local name=$1 model=$2 effort=$3 account=${4:-${CODEX_ACCOUNT:-}} sandbox=read-only bin priority=($(_seat_priority)) cfg=(-u CODEX_HOME)
   [[ -n $WRITE ]] && sandbox=workspace-write
   if [[ -n $account && $account != main ]]; then
     local dir="$HOME/Library/Application Support/Token Stats/Accounts/$account"
@@ -156,7 +156,7 @@ codex_seat() {
       : > "$RUN/out-$name.md"; echo "$name exit NOACCOUNT" >> "$RUN/status"
       return 0  # the status line reports it; 1 would end a set -e script and its other seats
     fi
-    cfg=("CODEX_HOME=$dir")
+    cfg=("CODEX_HOME=$dir")  # set, so a thread's own CODEX_HOME never wins
   fi
   bin=$(_codex_bin 2>>"$RUN/err-$name.log") || { echo "$name exit NOCODEX" >> "$RUN/status"; return; }
   (

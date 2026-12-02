@@ -11,6 +11,8 @@ import os, pathlib, shutil, signal, subprocess, sys, tempfile, time, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEATS = os.path.join(HERE, "..", "skill", "reference", "seats.zsh")
+# The fake server goes where agy_seat looks for it, so follow the version seats.zsh pins.
+AGY_VERSION = next(l.split("=", 1)[1].strip() for l in open(SEATS) if l.startswith("AGY_VERSION="))
 SERVER = os.path.join(HERE, "fake-acp-server.py")
 CLIENT = os.path.join(HERE, "..", "skill", "reference", "agy-acp.py")
 PY = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
@@ -53,11 +55,11 @@ class SeatCleanupTest(unittest.TestCase):
         home, run, bin_ = (os.path.join(t, d) for d in ("home", "run", "bin"))
         for d in (run, bin_, os.path.join(home, ".config", "gemini"),
                   os.path.join(home, ".gemini", "antigravity-acp"),
-                  os.path.join(home, ".delegate", "agy-acp", "1.4.5")):
+                  os.path.join(home, ".delegate", "agy-acp", AGY_VERSION)):
             os.makedirs(d)
         pathlib.Path(home, ".config", "gemini", "api-key").write_text("fake")
         pathlib.Path(home, ".gemini", "antigravity-acp", "acp_token.json").write_text("{}")
-        agy = pathlib.Path(home, ".delegate", "agy-acp", "1.4.5", "agy_acp_server.par")
+        agy = pathlib.Path(home, ".delegate", "agy-acp", AGY_VERSION, "agy_acp_server.par")
         shutil.copy(SERVER, agy)
         for name in ("claude", "codex", "grok", "opencode"):
             pathlib.Path(bin_, name).write_text(FAKE_CLI)
