@@ -8,6 +8,7 @@ SEATS = os.path.join(HERE, "..", "skill", "reference", "seats.zsh")
 FAKE_GROK = """#!/bin/sh
 [ -n "$FAKE_WARNING" ] && echo "$FAKE_WARNING" >&2
 echo answer
+exit ${FAKE_EXIT:-0}
 """
 
 
@@ -25,10 +26,10 @@ class GrokSeatTest(unittest.TestCase):
         self.env = dict(os.environ, RUN=self.run_dir, DIR=t, SEATS=SEATS, LIMIT="60",
                         PATH=bin_ + os.pathsep + os.environ["PATH"])
 
-    def status(self, warning):
+    def status(self, warning, prelude=""):
         self.env["FAKE_WARNING"] = warning
         pathlib.Path(self.run_dir, "status").unlink(missing_ok=True)
-        subprocess.run(["zsh", "-c", 'source "$SEATS"\ngrok_seat gk m e\nseats_wait'], env=self.env,
+        subprocess.run(["zsh", "-c", prelude + 'source "$SEATS"\ngrok_seat gk m e\nseats_wait'], env=self.env,
                        cwd=self.t, capture_output=True, text=True, timeout=60)
         return pathlib.Path(self.run_dir, "status").read_text().strip()
 
@@ -40,9 +41,18 @@ class GrokSeatTest(unittest.TestCase):
         self.assertEqual(self.status("--tools: `a`, `b` name no tool, so other tools stay available"),
                          "gk exit UNLOCKED")
 
-    def test_an_unknown_disallowed_name_still_leaves_the_lock(self):
-        self.assertEqual(self.status("--disallowed-tools: `use_tool`, `search_tool` name no tool, so they remove nothing"),
-                         "gk exit 0")
+    def test_an_unknown_disallowed_name_leaves_the_connectors(self):
+        self.assertEqual(self.status("--disallowed-tools: `use_tool` names no tool, so it removes nothing"),
+                         "gk exit UNLOCKED")
+
+    def test_a_failing_grok_in_an_err_exit_script_still_reports(self):
+        self.env["FAKE_EXIT"] = "1"
+        self.assertEqual(self.status("--tools: `bogus` names no tool, so other tools stay available",
+                                     "setopt err_exit\n"), "gk exit UNLOCKED")
+
+    def test_a_write_seat_has_no_lock_to_lose(self):
+        self.env["WRITE"] = "1"
+        self.assertEqual(self.status("names no tool"), "gk exit 0")
 
     def test_no_warning_is_a_normal_exit(self):
         self.assertEqual(self.status(""), "gk exit 0")

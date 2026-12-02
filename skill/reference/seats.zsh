@@ -91,6 +91,7 @@ claude_seat() {
   fi
   (
     trap : TERM INT HUP
+    unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     cd "$DIR" && _seat_clean $cfg taskpolicy -b timeout ${LIMIT:-900} claude -p --model "$model" --effort "$effort" \
       $lock --strict-mcp-config --no-session-persistence \
       < "$RUN/brief-$name.md" > "$RUN/out-$name.md" 2> "$RUN/err-$name.log"
@@ -130,6 +131,7 @@ codex_seat() {
   bin=$(_codex_bin 2>>"$RUN/err-$name.log") || { echo "$name exit NOCODEX" >> "$RUN/status"; return; }
   (
     trap : TERM INT HUP
+    unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     taskpolicy -b timeout ${LIMIT:-900} "$bin" exec --ignore-user-config --disable apps --disable plugins \
       -m "$model" -c "model_reasoning_effort=\"$effort\"" -s $sandbox --skip-git-repo-check \
       -C "$DIR" -o "$RUN/out-$name.md" - < "$RUN/brief-$name.md" >> "$RUN/err-$name.log" 2>&1
@@ -149,11 +151,14 @@ grok_seat() {
   fi
   (
     trap : TERM INT HUP
+    unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     taskpolicy -b timeout ${LIMIT:-900} grok --prompt-file "$RUN/brief-$name.md" -m "$model" --effort "$effort" $lock \
       --cwd "$DIR" > "$RUN/out-$name.md" 2> "$RUN/err-$name.log" < /dev/null
     local code=$?
-    # One unknown name says "names no tool", several "name no tool" (grok 1.0.97).
-    grep -qE 'names? no tool, so other tools stay available' "$RUN/err-$name.log" && code=UNLOCKED
+    # grok 1.0.97: "names no tool" for one unknown name, "name no tool" for several. In
+    # --tools every other tool stays; in --disallowed-tools the connectors stay. Either way
+    # the lock didn't hold.
+    [[ -z $WRITE ]] && grep -qE 'names? no tool' "$RUN/err-$name.log" && code=UNLOCKED
     echo "$name exit $code" >> "$RUN/status"
   ) &
 }
@@ -207,6 +212,7 @@ opencode_seat() {
   fi
   (
     trap : TERM INT HUP
+    unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     local empty; empty=$(mktemp -d "${TMPDIR:-/tmp}/delegate-opencode-config.XXXXXX") || exit 1
     cd "$DIR" && env OPENCODE_PURE=1 OPENCODE_DISABLE_PROJECT_CONFIG=1 OPENCODE_CONFIG_PROJECT_DISABLE=1 OPENCODE_CONFIG_DIR="$empty" OPENCODE_CONFIG= \
       OPENCODE_DISABLE_CLAUDE_CODE=1 OPENCODE_CONFIG_CONTENT="$cfg" \
@@ -247,6 +253,7 @@ gemini_seat() {
   fi
   (
     trap : TERM INT HUP
+    unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     local portf=$RUN/.wait-port-$name i
     rm -f "$portf"
     /usr/bin/python3 -I $_seats_dir/gemini-wait.py "$portf" "$RUN/wait-$name.log" &
@@ -301,8 +308,8 @@ _gemini_cost() {
 # unmodified antigravity-acp server (the ACP Registry build) driven over ACP by
 # agy-acp.py, signed in with Mike's Google account. Google's FAQ says wrapping its agents
 # in another agent can suspend the account; Mike chose to take that risk on 19 Nov 2026.
-# The lock is ACP's permission flow (see agy-acp.py): only reads and one plain grep, ls, cat,
-# head, tail, wc, stat or nl are allowed, search and fetch too with RESEARCH, everything with WRITE. It's signed in from Antigravity's
+# The lock is ACP's permission flow (see agy-acp.py): only reads and one plain grep, egrep,
+# fgrep, ls, cat, head, tail, wc, stat or nl are allowed, search and fetch too with RESEARCH, everything with WRITE. It's signed in from Antigravity's
 # own ~/.gemini/antigravity-acp, the login Threadbear's Gemini threads use too (moved there
 # from ~/.delegate/agy-home on 20 Nov 2026). Any MCP tool it has is refused by the lock. model is a
 # value from the session's model list, e.g. gemini-4-neon (agy_models lists them); empty keeps the default.
@@ -373,6 +380,7 @@ agy_seat() {
   fi
   (
     trap : TERM INT HUP
+    unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     _agy_env BROWSER=/usr/bin/false AGY_LIMIT=${LIMIT:-900} ${AGY_STALL:+AGY_STALL=$AGY_STALL} ${AGY_INIT_STALL:+AGY_INIT_STALL=$AGY_INIT_STALL} taskpolicy -b timeout ${LIMIT:-900} /usr/bin/python3 -I $_seats_dir/agy-acp.py $bin/agy_acp_server.par \
       "$DIR" "$RUN/brief-$name.md" "$RUN/out-$name.md" "$model" $mode 2> "$RUN/err-$name.log"
     local code=$?
