@@ -143,6 +143,11 @@ class StallTest(unittest.TestCase):
         self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=failure), 6, self.err)
         self.assertEqual(self.out, failure)
 
+    def test_harness_crash_after_some_text_is_not_a_review(self):
+        failure = pathlib.Path(HERE, "fixtures", "agy-harness-exit1006.txt").read_text()
+        answer = "I'll start by reading the diff.\n\n" + failure
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer), 6, self.err)
+
     def test_valid_review_quoting_the_harness_error_still_succeeds(self):
         failure = pathlib.Path(HERE, "fixtures", "agy-harness-exit1006.txt").read_text()
         answer = "P2: the runner counts a harness crash as a completed review. The log was:\n\n```text\n" + failure + "\n```"

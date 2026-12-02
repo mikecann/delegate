@@ -375,7 +375,10 @@ def run(s):
     if code == 0 and re.match(r"(No capacity available|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED)", answer):
         log("agent error: " + answer[:500])
         code = 4
-    if code == 0 and re.match(r"(Agent execution error: Harness process exited unexpectedly|received model response error: doRequest: error sending request:)", answer):
+    # It can come after some streamed text too ("I'll review the diff..." then the crash), so
+    # look at every line start, but not inside a code block a real review quotes it in.
+    crash = re.search(r"(?m)^(Agent execution error: Harness process exited unexpectedly|received model response error: doRequest: error sending request:)", answer)
+    if code == 0 and crash and "```" not in answer[crash.start():]:
         log("agent execution failed: " + answer[:500])
         code = AGENT_FAILED
     return code

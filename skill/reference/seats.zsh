@@ -151,6 +151,11 @@ codex_seat() {
   if [[ -n $account && $account != main ]]; then
     local dir="$HOME/Library/Application Support/Token Stats/Accounts/$account"
     [[ -d $dir ]] || dir="$HOME/Library/Application Support/Threadbear/accounts/$account"
+    if [[ ! -d $dir ]]; then
+      print -r -- "No Codex login folder named $account." > "$RUN/err-$name.log"
+      : > "$RUN/out-$name.md"; echo "$name exit NOACCOUNT" >> "$RUN/status"
+      return 0  # the status line reports it; 1 would end a set -e script and its other seats
+    fi
     cfg=("CODEX_HOME=$dir")
   fi
   bin=$(_codex_bin 2>>"$RUN/err-$name.log") || { echo "$name exit NOCODEX" >> "$RUN/status"; return; }
