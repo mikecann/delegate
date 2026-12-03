@@ -195,7 +195,7 @@ grok_seat() {
 
 # opencode_seat <name> <model> <effort>
 # OpenCode bills Mike's OpenCode Zen balance (opencode.ai/console), not a subscription, and
-# reaches other labs' models through it: opencode/gpt-6.1-sol, opencode/grok-4.7, Gemini.
+# reaches other labs' models through it: opencode/gpt-6.2-sol, opencode/grok-4.7, Gemini.
 # The lock is the permission config: "*" deny with read, grep, glob and list allowed. Denied
 # tools aren't offered to the model at all, and a control run without it wrote a file and ran
 # shell (tested 17 Nov 2026). The two DISABLE flags drop a project opencode.json and Claude
