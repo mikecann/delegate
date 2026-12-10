@@ -424,7 +424,8 @@ agy_seat() {
 # seat only counts as ok with a non-empty answer. 124 means it hit LIMIT, STALLED that an
 # agy_seat went quiet (twice, or once in a WRITE job or with no room in LIMIT to retry). A Gemini API key
 # over its monthly spend cap answers 403 "Spend cap breached" on every call (19 Nov 2026),
-# which only Mike can lift, so that one is named rather than left in the log. Only for
+# which only Mike can lift, so that one is named rather than left in the log. So is an
+# agy_seat that ran out of the plan's quota (exit 4 with agy-acp.py's "agent error:" line). Only for
 # gemini_seat (gemini-wait.py always opens wait-<name>.log): Codex copies the brief into its log, so a
 # brief that quotes the error made a Codex failure read as a spend cap (2 Dec 2026).
 seats_wait() {
@@ -434,6 +435,7 @@ seats_wait() {
     name=${line%% *}; code=${line##* }
     if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name"
     elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet, see the stalled: lines in err-$name.log; carry on without it)"
+    elif [[ $code == 4 ]] && grep -qE '^agent error: (Usage Limit Reached|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED)' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Antigravity plan's quota ran out, not a refusal: agy_usage shows when it resets; see cli.md for fallbacks)"
     elif [[ -e $RUN/wait-$name.log ]] && grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
     else echo "FAILED  $name (exit $code, see err-$name.log)"; fi
     [[ -s $RUN/cost-$name.txt ]] && echo "        cost $(< $RUN/cost-$name.txt)"

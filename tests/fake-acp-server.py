@@ -2,7 +2,7 @@
 """A stand-in for agy_acp_server, for test_agy_stall.py.
 
 FAKE_PROMPT says what it does:
-  answer   send a reply chunk and end the turn
+  answer   send a reply chunk (FAKE_ANSWER) and end the turn (stopReason FAKE_STOP, default end_turn)
   quiet    on session/prompt send one tool call, then nothing again (the 20 Nov 2026 hang)
   child    like quiet, but first start a child that holds stdout open (localharness_external)
   deaf     stop reading stdin after session/new, so a big prompt fills the pipe
@@ -116,4 +116,4 @@ for line in sys.stdin:
         size = int(os.environ.get("FAKE_CHUNK_SIZE", "0")) or len(answer)
         for start in range(0, len(answer), size):
             update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": answer[start:start + size]}})
-        send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": "end_turn"}})
+        send({"jsonrpc": "2.0", "id": rid, "result": {"stopReason": os.environ.get("FAKE_STOP", "end_turn")}})

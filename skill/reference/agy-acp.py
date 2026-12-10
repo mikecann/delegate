@@ -371,8 +371,10 @@ def run(s):
     # Some server failures arrive as turn text with end_turn rather than a JSON-RPC
     # error. Match the server's terminal diagnostic at the start, not a quoted error
     # inside an otherwise valid review. Keep the diagnostic in out_path for inspection.
+    # A quota or capacity diagnostic counts whatever the stop reason: on 9 Dec 2026 the
+    # server ended an out-of-quota turn with "refusal", which read as Gemini refusing the brief.
     answer = "".join(s.answer).strip()
-    if code == 0 and re.match(r"(No capacity available|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED|Usage Limit Reached)", answer):
+    if re.match(r"(No capacity available|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED|Usage Limit Reached)", answer):
         log("agent error: " + answer[:500])
         code = 4
     # It can come after some streamed text too, with or without a line break before it
@@ -381,7 +383,7 @@ def run(s):
     # one: a real failure ends the turn, so no code block (a review quoting it) comes after.
     found = list(re.finditer(r"Agent execution error: Harness process exited unexpectedly|received model response error: doRequest: error sending request:|Agent connection was lost and could not be re-established|Usage Limit Reached\s+You have reached your current quota", answer))
     crash = found[-1] if found else None
-    if code == 0 and crash and crash.group().startswith("Usage Limit") and "```" not in answer[crash.start():]:
+    if code != 4 and crash and crash.group().startswith("Usage Limit") and "```" not in answer[crash.start():]:
         log("agent error: " + answer[crash.start():][:500])
         code = 4
     elif code == 0 and crash and "```" not in answer[crash.start():]:

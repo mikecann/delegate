@@ -165,6 +165,16 @@ class StallTest(unittest.TestCase):
         answer = "Usage Limit Reached\n\nYou have reached your current quota for this period."
         self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer), 4, self.err)
 
+    def test_usage_limit_with_a_refusal_stop_is_a_quota_error(self):
+        # 9 Dec 2026: Antigravity ended an out-of-quota turn with stopReason "refusal".
+        answer = ("Usage Limit Reached\n\nYou have reached your current quota for this period. "
+                  "Your limit will reset in 2 days, 22 hours.")
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER=answer, FAKE_STOP="refusal"), 4, self.err)
+        self.assertIn("agent error: Usage Limit Reached", self.err)
+
+    def test_a_plain_refusal_still_exits_3(self):
+        self.assertEqual(self.run_client(FAKE_PROMPT="answer", FAKE_ANSWER="I can't help with that.", FAKE_STOP="refusal"), 3, self.err)
+
     def test_valid_review_quoting_the_harness_error_still_succeeds(self):
         failure = pathlib.Path(HERE, "fixtures", "agy-harness-exit1006.txt").read_text()
         answer = "P2: the runner counts a harness crash as a completed review. The log was:\n\n```text\n" + failure + "\n```"
@@ -181,6 +191,15 @@ class StallTest(unittest.TestCase):
                            capture_output=True, text=True, timeout=30)
         self.assertIn("FAILED  gemini (exit 6", p.stdout)
         self.assertNotIn("ok      gemini", p.stdout)
+
+    def test_seats_wait_names_a_used_up_quota(self):
+        run = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, run, True)
+        pathlib.Path(run, "status").write_text("opinion exit 4\n")
+        pathlib.Path(run, "err-opinion.log").write_text("stop: refusal\nagent error: Usage Limit Reached\n\nYou have reached your current quota for this period.\n")
+        p = subprocess.run(["zsh", "-c", 'source "$1"; RUN=$2; seats_wait', "zsh", SEATS, run],
+                           capture_output=True, text=True, timeout=30)
+        self.assertIn("FAILED  opinion (Antigravity plan's quota ran out", p.stdout)
 
     def test_seats_wait_names_a_stall(self):
         run = tempfile.mkdtemp()
