@@ -416,8 +416,24 @@ agy_seat() {
       "$DIR" "$RUN/brief-$name.md" "$RUN/out-$name.md" "$model" $mode 2> "$RUN/err-$name.log"
     local code=$?
     [[ $code == 5 ]] && code=STALLED
+    # The plan's weekly quota is out: the same brief goes to Convex's Gemini key instead
+    # (Mike, 10 Dec 2026: "you can use the convex neon plan while that one is out"), which
+    # writes the status line itself. Not for a write job. AGY_NO_FALLBACK=1 turns it off.
+    if [[ $code == 4 && -z $WRITE && -z $AGY_NO_FALLBACK ]] && _agy_quota_out "$name"; then
+      cp "$RUN/err-$name.log" "$RUN/err-$name-agy.log"
+      print -r -- "Antigravity plan's quota is out, so this ran on Convex's Gemini key (gemini_seat)" > "$RUN/fallback-$name.txt"
+      if gemini_seat "$name" "${model:-gemini-4-neon}" high; then
+        local seat=$!
+        while kill -0 $seat 2>/dev/null; do wait $seat; done
+      fi
+      exit 0
+    fi
     echo "$name exit $code" >> "$RUN/status"
   ) &
+}
+# Whether an agy_seat's error log says the plan's quota ran out (agy-acp.py's "agent error:" line).
+_agy_quota_out() {
+  grep -qE '^agent error: (Usage Limit Reached|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED)' "$RUN/err-$1.log" 2>/dev/null
 }
 
 # Waits for every seat, then prints how each went. A CLI can exit 0 with no answer, so a
@@ -433,9 +449,9 @@ seats_wait() {
   local line name code
   while read -r line; do
     name=${line%% *}; code=${line##* }
-    if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name"
+    if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name${$(cat $RUN/fallback-$name.txt 2>/dev/null):+ ($(< $RUN/fallback-$name.txt))}"
     elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet, see the stalled: lines in err-$name.log; carry on without it)"
-    elif [[ $code == 4 ]] && grep -qE '^agent error: (Usage Limit Reached|Quota exceeded|You have exhausted|RESOURCE_EXHAUSTED)' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Antigravity plan's quota ran out, not a refusal: agy_usage shows when it resets; see cli.md for fallbacks)"
+    elif [[ $code == 4 ]] && _agy_quota_out "$name"; then echo "FAILED  $name (Antigravity plan's quota ran out, not a refusal, and this seat doesn't fall back by itself: agy_usage shows when it resets; gemini_seat $name gemini-4-neon high runs it on Convex's key)"
     elif [[ -e $RUN/wait-$name.log ]] && grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
     else echo "FAILED  $name (exit $code, see err-$name.log)"; fi
     [[ -s $RUN/cost-$name.txt ]] && echo "        cost $(< $RUN/cost-$name.txt)"
