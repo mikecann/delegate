@@ -21,7 +21,7 @@ claude_seat review claude-1 claude-opus-5-5 xhigh
 seats_wait
 ```
 
-Run it with Bash's `run_in_background`, and give that call a `timeout` above `LIMIT` (about `(LIMIT + 300) * 1000` ms, at most 7200000): the background default is 30 minutes, which stops a `LIMIT=3600` run before `seats_wait` reports. If a run is stopped anyway, `$RUN/status` says which seats finished; an `out-<name>.md` may be a partial answer. A Claude thread is woken when it exits, so end your turn or get on with something else. Threadbear's docs say a Codex thread isn't woken by background work, so a Codex thread runs the script in the foreground (up to the 10-minute limit) or polls `$RUN/status`. Then read `$RUN/out-<name>.md`.
+Run it with Bash's `run_in_background`, and give that call a `timeout` above `LIMIT` (about `(LIMIT + 300) * 1000` ms, at most 7200000): the background default is 30 minutes, which stops a `LIMIT=3600` run before `seats_wait` reports. If a run is stopped anyway, `$RUN/status` says which seats finished; an `out-<name>.md` may be a partial answer. Don't send the script's output to `$RUN/status`, which is the seats' own file: send it to another file, such as `$RUN/wait.log`. A Claude thread is woken when it exits, so end your turn or get on with something else. Threadbear's docs say a Codex thread isn't woken by background work, so a Codex thread runs the script in the foreground (up to the 10-minute limit) or polls `$RUN/status`. Then read `$RUN/out-<name>.md`.
 
 The seats, with the models and efforts from SKILL.md:
 

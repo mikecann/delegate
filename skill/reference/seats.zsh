@@ -446,8 +446,12 @@ _agy_quota_out() {
 # brief that quotes the error made a Codex failure read as a spend cap (2 Dec 2026).
 seats_wait() {
   wait
-  local line name code
-  while read -r line; do
+  # The whole of status is read before anything is printed. On 15 Dec 2026 a run script was
+  # started with its output going to $RUN/status, so this read what it printed back as more
+  # seats, forever (736 MB in five minutes). Warn after the read: stderr may go there too.
+  local line name code lines=(${(f)"$(<"$RUN/status")"})
+  [[ /dev/fd/1 -ef $RUN/status ]] && print -ru2 -- "seats_wait: this script's output is going to $RUN/status, the seats' own file; send it to another file instead, e.g. $RUN/wait.log"
+  for line in "${lines[@]}"; do
     name=${line%% *}; code=${line##* }
     if [[ $code == 0 && -s $RUN/out-$name.md ]]; then echo "ok      $name${$(cat $RUN/fallback-$name.txt 2>/dev/null):+ ($(< $RUN/fallback-$name.txt))}"
     elif [[ $code == STALLED ]]; then echo "FAILED  $name (stalled: the agent went quiet, see the stalled: lines in err-$name.log; carry on without it)"
@@ -455,6 +459,6 @@ seats_wait() {
     elif [[ -e $RUN/wait-$name.log ]] && grep -qi 'spend cap breached' "$RUN/err-$name.log" 2>/dev/null; then echo "FAILED  $name (Gemini API spend cap hit, tell Mike; agy_seat meanwhile for Threadbear, never for Convex work)"
     else echo "FAILED  $name (exit $code, see err-$name.log)"; fi
     [[ -s $RUN/cost-$name.txt ]] && echo "        cost $(< $RUN/cost-$name.txt)"
-  done < "$RUN/status"
+  done
   return 0
 }
