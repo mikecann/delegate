@@ -70,6 +70,8 @@ CLAUDE_CONFIG_DIR="$HOME/Library/Application Support/Token Stats/Accounts/claude
 env -u CLAUDE_CONFIG_DIR claude auth status    # ~/.claude
 ```
 
+That only shows the folder's Keychain sign-in, which lasts 28 days and is usually signed out. Threadbear's logins run on year-long tokens instead, and `claude_seat` passes the same token (since 17 Dec 2026 it reads it from Threadbear's `secrets/` folder, where the runner moved it on 16 Dec). So `"loggedIn": false` doesn't mean a seat can't run, and a login is fine if `list_accounts` shows it with room. Test with a one-line `claude_seat` on Haiku before telling Mike a login needs signing in. A seat that fails with "this login reached its time limit" means it found no token: check the lookup in `seats.zsh` against `getYearTokenPath` in Threadbear's `runner/src/year-token.ts`.
+
 ## When it goes wrong
 
 - `FAILED <name> (exit 124)`: it hit `LIMIT`. Split the job or raise the limit. For `agy_seat`, an empty answer does not prove it hung: Gemini can think silently. The startup log says when `LIMIT` is shorter than the prompt silence watchdog.

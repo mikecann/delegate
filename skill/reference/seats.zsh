@@ -98,17 +98,31 @@ claude_seat() {
   (
     trap : TERM INT HUP
     unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
+    # The login's year-long token, which Threadbear's own threads run on. Since
+    # 16 Dec 2026 the runner keeps it in <home>/secrets/claude-year-<key>.json,
+    # key = sha256("<realpath>:<dev>:<ino>") of the login folder (getYearTokenPath
+    # in threadbear's runner/src/year-token.ts); older runners left it in the
+    # login folder as threadbear-token.json. Without it the CLI falls back to its
+    # Keychain sign-in, which is usually signed out, and the seat fails NOLOGIN.
     local tok=""
-    if [[ -f "$dir/threadbear-token.json" ]]; then
-      tok=$(/usr/bin/python3 -I -c 'import json, re, sys
+    tok=$(/usr/bin/python3 -I -c 'import hashlib, json, os, re, sys, unicodedata
+d, home = sys.argv[1], sys.argv[2]
+files = []
 try:
-  t = json.load(open(sys.argv[1])).get("token", "")
-  if isinstance(t, str) and re.match(r"^sk-ant-oat01-[A-Za-z0-9_-]{40,}$", t):
-    sys.stdout.write(t)
+  r = os.path.realpath(d); st = os.stat(r)
+  key = hashlib.sha256(("%s:%d:%d" % (unicodedata.normalize("NFC", r), st.st_dev, st.st_ino)).encode()).hexdigest()
+  files.append(os.path.join(home, "secrets", f"claude-year-{key}.json"))
 except Exception:
-  pass' "$dir/threadbear-token.json" 2>/dev/null)
-      [[ -n $tok ]] && cfg+=("CLAUDE_CODE_OAUTH_TOKEN=$tok")
-    fi
+  pass
+files.append(os.path.join(d, "threadbear-token.json"))
+for f in files:
+  try:
+    t = json.load(open(f)).get("token", "")
+  except Exception:
+    continue
+  if isinstance(t, str) and re.match(r"^sk-ant-oat01-[A-Za-z0-9_-]{40,}$", t):
+    sys.stdout.write(t); break' "$dir" "${THREADBEAR_HOME:-$HOME/Library/Application Support/Threadbear}" 2>/dev/null)
+    [[ -n $tok ]] && cfg+=("CLAUDE_CODE_OAUTH_TOKEN=$tok")
     cd "$DIR" && _seat_clean $cfg taskpolicy $priority timeout ${LIMIT:-900} claude -p --model "$model" --effort "$effort" \
       $lock --strict-mcp-config --no-session-persistence \
       < "$RUN/brief-$name.md" > "$RUN/out-$name.md" 2> "$RUN/err-$name.log"
