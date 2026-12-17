@@ -104,29 +104,51 @@ claude_seat() {
     # in threadbear's runner/src/year-token.ts); older runners left it in the
     # login folder as threadbear-token.json. Without it the CLI falls back to its
     # Keychain sign-in, which is usually signed out, and the seat fails NOLOGIN.
-    local tok=""
-    tok=$(/usr/bin/python3 -I -c 'import hashlib, json, os, re, sys, unicodedata
+    # Like the runner's readYearToken: regular files only (a FIFO would block the
+    # open), and the newer madeAt wins when an older app renewed the legacy copy.
+    # Exit 3: a token file exists but this thread can't read it (the runner's
+    # sandbox keeps secrets/ from threads without Full access).
+    local tok="" tokrc=0
+    tok=$(/usr/bin/python3 -I -c 'import hashlib, json, os, re, stat, sys, unicodedata
 d, home = sys.argv[1], sys.argv[2]
 files = []
 try:
   r = os.path.realpath(d); st = os.stat(r)
   key = hashlib.sha256(("%s:%d:%d" % (unicodedata.normalize("NFC", r), st.st_dev, st.st_ino)).encode()).hexdigest()
-  files.append(os.path.join(home, "secrets", f"claude-year-{key}.json"))
+  files.append(os.path.join(home, "secrets", "claude-year-%s.json" % key))
 except Exception:
   pass
 files.append(os.path.join(d, "threadbear-token.json"))
+best, denied = None, False
 for f in files:
   try:
-    t = json.load(open(f)).get("token", "")
+    if not stat.S_ISREG(os.lstat(f).st_mode):
+      continue
+    fd = os.open(f, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd) as fh:
+      o = json.load(fh)
+  except PermissionError:
+    denied = True
+    continue
   except Exception:
     continue
+  t = o.get("token", "") if isinstance(o, dict) else ""
+  m = o.get("madeAt", "") if isinstance(o, dict) else ""
   if isinstance(t, str) and re.match(r"^sk-ant-oat01-[A-Za-z0-9_-]{40,}$", t):
-    sys.stdout.write(t); break' "$dir" "${THREADBEAR_HOME:-$HOME/Library/Application Support/Threadbear}" 2>/dev/null)
+    m = m if isinstance(m, str) else ""
+    if best is None or m > best[0]:
+      best = (m, t)
+if best:
+  sys.stdout.write(best[1])
+elif denied:
+  sys.exit(3)' "$dir" "${THREADBEAR_HOME:-$HOME/Library/Application Support/Threadbear}" 2>/dev/null) || tokrc=$?
     [[ -n $tok ]] && cfg+=("CLAUDE_CODE_OAUTH_TOKEN=$tok")
     cd "$DIR" && _seat_clean $cfg taskpolicy $priority timeout ${LIMIT:-900} claude -p --model "$model" --effort "$effort" \
       $lock --strict-mcp-config --no-session-persistence \
       < "$RUN/brief-$name.md" > "$RUN/out-$name.md" 2> "$RUN/err-$name.log"
-    echo "$name exit $?" >> "$RUN/status"
+    local rc=$?
+    [[ $tokrc == 3 ]] && print -r -- "delegate: this thread can't read Threadbear's secrets/ folder (no Full access), so $account's year-long token wasn't used. Run Opus as a built-in sub-agent instead." >> "$RUN/err-$name.log"
+    echo "$name exit $rc" >> "$RUN/status"
   ) &
 }
 
