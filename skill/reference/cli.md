@@ -34,7 +34,7 @@ gemini_seat <name> <model> <effort>   # Convex Gemini reviews (Threadbear's fall
 agy_seat    <name> <model>            # other/personal Gemini runs: Google's Antigravity agent on Mike's Google plan, e.g. gemini-4-neon
 ```
 
-Any mix of seats in one script runs in parallel. The script can set `LIMIT` (seconds per seat) above the `source` line.
+Any mix of seats in one script runs in parallel. The script can set `LIMIT` (seconds per seat) above the `source` line. Each seat reads `DIR`, `WRITE` and `RESEARCH` as its line runs, so `DIR=$RUN/snap-opus; claude_seat …` gives a seat a folder of its own, and a seat started before a `WRITE=1` line stays read-only (checked with a fake CLI, 18 Dec 2026). The evidence panel in [consensus.md](consensus.md) uses both.
 
 ## The modes
 
@@ -42,7 +42,7 @@ Any mix of seats in one script runs in parallel. The script can set `LIMIT` (sec
 |---|---|---|
 | Read-only (default) | nothing | read the disk and answer, no writes. Claude, Grok and OpenCode have no shell, and OpenCode can't read outside `DIR`. Codex runs shell commands in a sandbox that blocks writes, because that's how it reads files. Claude and Grok have no web. Codex does |
 | Research | `RESEARCH=1` | also search and fetch the web on Claude, Grok, OpenCode and Antigravity |
-| Write | `WRITE=1` | edit and run things. Only ever in a worktree or scratch folder ([worktrees.md](worktrees.md)) |
+| Write | `WRITE=1` | edit and run things. Only ever in a worktree, a scratch folder ([worktrees.md](worktrees.md)) or a panel seat's own copy ([panel-snapshot.sh](panel-snapshot.sh)) |
 
 - Read-only locks stop writes, but all of them except OpenCode can still read keys and other projects, so keep secrets out of it ("Access and risk" in SKILL.md).
 - A read-only Codex seat can still run commands, builds included. Nothing turns that off without also stopping it reading files, so the brief tells it not to build or run test suites.

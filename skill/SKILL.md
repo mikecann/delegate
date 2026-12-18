@@ -151,7 +151,10 @@ A child's answer is a report, not proof. Before telling Mike something is done o
 
 ## Consensus
 
-For a decision worth several opinions, send the same neutral question to Codex, Gemini, Grok and Opus in parallel, hide who said what, and have a fresh Fable chair write up the consensus, the disagreements and the best minority point. Mike is happy to try as many model combinations as possible, so go wide for anything that matters. The recipe, briefs and chair prompt are in [reference/consensus.md](reference/consensus.md).
+Two recipes, both in [reference/consensus.md](reference/consensus.md), with their briefs and chair prompts:
+
+- **Evidence panel**, for a design or approach decision (the default since 18 Dec 2026, on trial): three labs explore alone with full tools, each in its own copy of the repo, and each names a rival design and the measurement that would separate them. You run one measurement, they attack each other's designs once with names hidden, and a fresh Fable chair picks one design and keeps the dissent. Your own favourite stays out of the brief.
+- **Quick panel**, for a small question: the same neutral question to Codex, Gemini, Grok and Opus in parallel, read-only, and a fresh Fable chair writes up the consensus, the disagreements and the best minority point.
 
 ## If something goes wrong
 
