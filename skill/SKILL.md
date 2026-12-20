@@ -1,11 +1,11 @@
 ---
 name: delegate
-description: Get answers from other AI labs and models (Codex, Gemini, Grok, Fable, Opus) and run multi-lab consensus panels, through the claude, codex, grok and opencode CLIs with read-only locks that hold. Use when Mike asks for it, e.g. he says send this to Codex (or Grok), get a second opinion or a review from another model or lab, consensus, or ask the panel (but "council" in a Threadbear thread that has the ask_council tool means Threadbear's own council: call that tool, not this skill), to review a security fix or non-trivial bug fix before calling it done, and to ask Gemini Neon for a second opinion when designing something, weighing options or approaches, or pushing back on an approach Mike suggested. Covers the Convex rule for other labs, where jobs run, the brief template and checking the answers. Picking a Claude or Codex login is Threadbear's job, through pools, so ordinary work stays in the current thread.
+description: Get answers from other AI labs and models (Codex, Gemini, Grok, Fable, Opus) through the claude, codex, grok and opencode CLIs with read-only locks that hold. Use when Mike asks for it, e.g. he says send this to Codex (or Grok), get a second opinion or a review from another model or lab, to review a security fix or non-trivial bug fix before calling it done, and to ask Gemini Neon for a second opinion when designing something, weighing options or approaches, or pushing back on an approach Mike suggested. Covers the Convex rule for other labs, where jobs run, the brief template and checking the answers. Picking a Claude or Codex login is Threadbear's job, through pools, so ordinary work stays in the current thread.
 ---
 
 # delegate
 
-For a second opinion, a review from another lab, a consensus panel, or a job Mike wants on a particular provider. Use it when he asks, and without asking in two standing cases: reviewing a security fix or a non-trivial bug fix before calling it done, and a Neon second opinion when designing or choosing between options (CLAUDE.md, "Other accounts"). Otherwise work in this thread, with built-in sub-agents if that helps.
+For a second opinion, a review from another lab, or a job Mike wants on a particular provider. Use it when he asks, and without asking in two standing cases: reviewing a security fix or a non-trivial bug fix before calling it done, and a Neon second opinion when designing or choosing between options (CLAUDE.md, "Other accounts"). Otherwise work in this thread, with built-in sub-agents if that helps.
 
 ## Reviewing a fix
 
@@ -37,7 +37,7 @@ Threadbear's pools already move threads between Claude and Codex logins as they 
 
 ## Routes
 
-- **Read-only answers, panels, and anything for Grok:** the CLIs, through [reference/cli.md](reference/cli.md). A Threadbear thread can't be read-only.
+- **Read-only answers and anything for Grok:** the CLIs, through [reference/cli.md](reference/cli.md). A Threadbear thread can't be read-only.
 - **A Claude or Codex job Mike wants to watch or take over:** a new thread, with `create_thread` or `tb new`. Pass the whole brief, `pool` (`claude`, the Main pool, which holds the Codex logins too; there's no `codex` pool, checked with `tb pools` 1 Dec 2026), `model`, `effort`, `folder`, `title` and `why`. Convex work sets `account: "claude-2"` instead of a pool, because a Convex repo outside `~/dev/convex` would otherwise land on a personal login. A thread doesn't report back by itself, so read it later with `read_thread`, or add `--wait` to `tb new` in a background Bash to get the transcript when it finishes. A thread has full access, so a write job's `folder` is a worktree.
 
 ## Models
@@ -51,7 +51,6 @@ If Mike names a model, use that. Always pass the effort.
 | Grok (the pick for current events and X) | `grok-4.7` | not available | `high` |
 | Gemini, Convex (`gemini_seat`, Convex API key) | `gemini-4-neon` (or `gemini-4-carbon`, `-argon`, `-hydrogen`, `gemini-3.8-flash`) | not available | `high` |
 | Gemini, Threadbear and other personal (`agy_seat`, Mike's Google plan) | `gemini-4-neon` (`agy_models` lists them) | not available | none |
-| Consensus chair | `claude-fable-5-1` | `fable` | `high` |
 
 Muse is gone: Mike cancelled it and its paid model stopped on 13 Nov 2026, so don't add it back unless he resubscribes. Gemini goes through `agy_seat` by default: Google's own Antigravity agent on Mike's Google plan, run the way T3 Code runs it, at no cost per review. Google's 30 Nov 2026 terms allow calling the Antigravity harness from other harnesses, and a breach would only cost Antigravity access, never the Google account, so this isn't a ban risk (only reusing its OAuth tokens in our own code, using it as a raw model proxy, or reselling access are off limits). On 19 Nov 2026 the plan listed the Gemini 4 models, and `gemini-4-neon` runs answered with no "No capacity" errors, so fix reviews and panels moved to it. Neon is the default: on a small pasted-diff review on 19 Nov 2026, Neon and Carbon found the same five problems, Neon in about 2 minutes and Carbon in 3, and neither touched the folder. On a big review that read the repo itself (Tandem's `check` fixes, 35 files), Neon took 16 minutes and Carbon 24, both found the same main bugs, and Neon added two more. Paste the diff and the code it needs into the brief as usual, so it doesn't spend the run reading.
 
@@ -61,7 +60,7 @@ A Claude seat on the CLI has no pool, so it names a login: any Claude login but 
 
 ## The Convex rule
 
-Convex work stays on Convex-owned credentials: `claude-2` for Claude (which never gets non-Convex work, including consensus seats) and, since 27 Nov 2026, `gemini_seat` (Convex's org Gemini API key from Gautam) for automated Gemini fix reviews on Convex repos. Never send Convex code to personal accounts (`agy_seat`, personal Claude, personal Codex or Grok). Convex work is:
+Convex work stays on Convex-owned credentials: `claude-2` for Claude (which never gets non-Convex work) and, since 27 Nov 2026, `gemini_seat` (Convex's org Gemini API key from Gautam) for automated Gemini fix reviews on Convex repos. Never send Convex code to personal accounts (`agy_seat`, personal Claude, personal Codex or Grok). Convex work is:
 
 - a repo with a remote matching `github\.com(?::\d+)?[:/](?:get-)?convex/` (case-insensitive), or
 - anything under `~/dev/convex/`, or
@@ -149,17 +148,12 @@ A child's answer is a report, not proof. Before telling Mike something is done o
 - For research, spot-check the sources on anything load-bearing.
 - If two reviewers disagree, look yourself rather than picking one.
 
-## Consensus
+## Councils
 
-**In a Threadbear thread, Mike's "council" is Threadbear's own.** When he says "ask the council", "run a council on this" or writes `/council` and the thread has the `ask_council` tool (ToolSearch `select:mcp__threadbear__ask_council` if it's deferred), call that tool with the question and stop: Threadbear runs the seats, the measurement, the attack round and the chair, and wakes the thread with the answer. Use the recipes below only when he asks for this skill or a panel by name, when the tool isn't there (the thread is outside Threadbear, or its council experiment is off), or when the tool refuses. Then say in the report which one ran and why. On 20 Dec 2026 a thread asked for a council ran the quick panel here instead, because a warm-started thread was missing the tool (fixed in Threadbear `3b61f35ff`).
-
-Two recipes, both in [reference/consensus.md](reference/consensus.md), with their briefs and chair prompts:
-
-- **Evidence panel**, for a design or approach decision (the default since 18 Dec 2026, on trial): three labs explore alone with full tools, each in its own copy of the repo, and each names a rival design and the measurement that would separate them. You run one measurement, they attack each other's designs once with names hidden, and a fresh Fable chair picks one design and keeps the dissent. Your own favourite stays out of the brief.
-- **Quick panel**, for a small question: the same neutral question to Codex, Gemini, Grok and Opus in parallel, read-only, and a fresh Fable chair writes up the consensus, the disagreements and the best minority point.
+This skill doesn't run panels or councils any more (taken out on 20 Dec 2026, at Mike's ask, because the old panel kept answering to "council"). Several labs on one question is Threadbear's council: Mike types `/council <question>`, or asks in words and the thread calls `ask_council`. If a Threadbear thread is missing that tool, that's a Threadbear bug to fix, not a reason to run seats by hand. One second opinion or one review from another lab is still this skill.
 
 ## If something goes wrong
 
-- A failed CLI job: `seats_wait` names it, and [reference/cli.md](reference/cli.md) has the usual causes. A panel carries on without a seat that failed. Don't report on a job you got no answer from.
+- A failed CLI job: `seats_wait` names it, and [reference/cli.md](reference/cli.md) has the usual causes. Don't report on a job you got no answer from.
 - A stalled Gemini seat: `agy_seat` watches its session, and if the agent sends nothing for 20 minutes (2 minutes during the handshake before the prompt) it ends it and retries once from scratch (a healthy review can think silently for 10). A second stall, or a first one without another window of `LIMIT` left, ends the seat with `FAILED <name> (stalled ...)` in `seats_wait` instead of waiting out the whole `LIMIT`. Don't rerun it: use the other seats' answers, and for a fix review that still counts as the cross-lab review if Codex answered.
 - A provider that needs signing in again: only Mike can do that, so tell him which one and carry on without it. A Claude seat failing on sign-in is often the seat's token lookup, not the login: if Threadbear threads on that login still run, fix `seats.zsh` (reference/cli.md, "Checking who pays") rather than asking him. For Codex and Grok he can use `codex login` or `grok login`. Never write to credential files or the keychain yourself.

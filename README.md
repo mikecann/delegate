@@ -20,7 +20,6 @@ The skill only kicks in when I ask for it, otherwise a thread just gets on with 
 - Where each job runs and what it's allowed to do. Getting a CLI to actually be read-only is fiddlier than you'd think (`--allowedTools Read` on Claude still happily wrote files when I tested it), so the flags that really hold live in one small script. Anything that touches the repo also gets its own git worktree with your uncommitted changes copied in. Write jobs never commit, and come back as a patch you look at before applying.
 - Asking first. Threads and write jobs can do a lot, so the brief's rules are the guard there, and anything destructive, or a child posting or buying something in my real Chrome, only happens once I've said yes for that job.
 - A preamble for every brief, so delegates don't answer as if I'm sitting there, or hand the job off again to yet another agent.
-- Consensus panels. The same question goes to Codex, Gemini, Grok and Opus without them seeing each other's answers, then a fresh Fable reads them all with the names hidden and writes up where they agree, where they don't, and the best point only one of them made. It's become my go-to for "hmm, which way should we do this" questions.
 
 It's all pretty specific to my accounts and setup, so you'll want to change the logins and the Convex rule in `skill/SKILL.md` to suit yours.
 
