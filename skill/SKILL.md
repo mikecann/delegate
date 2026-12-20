@@ -1,6 +1,6 @@
 ---
 name: delegate
-description: Get answers from other AI labs and models (Codex, Gemini, Grok, Fable, Opus) and run multi-lab consensus panels, through the claude, codex, grok and opencode CLIs with read-only locks that hold. Use when Mike asks for it, e.g. he says send this to Codex (or Grok), get a second opinion or a review from another model or lab, consensus, or ask the panel, to review a security fix or non-trivial bug fix before calling it done, and to ask Gemini Neon for a second opinion when designing something, weighing options or approaches, or pushing back on an approach Mike suggested. Covers the Convex rule for other labs, where jobs run, the brief template and checking the answers. Picking a Claude or Codex login is Threadbear's job, through pools, so ordinary work stays in the current thread.
+description: Get answers from other AI labs and models (Codex, Gemini, Grok, Fable, Opus) and run multi-lab consensus panels, through the claude, codex, grok and opencode CLIs with read-only locks that hold. Use when Mike asks for it, e.g. he says send this to Codex (or Grok), get a second opinion or a review from another model or lab, consensus, or ask the panel (but "council" in a Threadbear thread that has the ask_council tool means Threadbear's own council: call that tool, not this skill), to review a security fix or non-trivial bug fix before calling it done, and to ask Gemini Neon for a second opinion when designing something, weighing options or approaches, or pushing back on an approach Mike suggested. Covers the Convex rule for other labs, where jobs run, the brief template and checking the answers. Picking a Claude or Codex login is Threadbear's job, through pools, so ordinary work stays in the current thread.
 ---
 
 # delegate
@@ -150,6 +150,8 @@ A child's answer is a report, not proof. Before telling Mike something is done o
 - If two reviewers disagree, look yourself rather than picking one.
 
 ## Consensus
+
+**In a Threadbear thread, Mike's "council" is Threadbear's own.** When he says "ask the council", "run a council on this" or writes `/council` and the thread has the `ask_council` tool (ToolSearch `select:mcp__threadbear__ask_council` if it's deferred), call that tool with the question and stop: Threadbear runs the seats, the measurement, the attack round and the chair, and wakes the thread with the answer. Use the recipes below only when he asks for this skill or a panel by name, when the tool isn't there (the thread is outside Threadbear, or its council experiment is off), or when the tool refuses. Then say in the report which one ran and why. On 20 Dec 2026 a thread asked for a council ran the quick panel here instead, because a warm-started thread was missing the tool (fixed in Threadbear `3b61f35ff`).
 
 Two recipes, both in [reference/consensus.md](reference/consensus.md), with their briefs and chair prompts:
 
