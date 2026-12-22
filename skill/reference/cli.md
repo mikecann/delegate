@@ -16,7 +16,7 @@ RUN=~/.delegate/runs/$(date +%Y%m%d-%H%M%S)-<slug>; mkdir -p "$RUN/scratch"
 RUN=<run folder>; DIR=$RUN/scratch        # or $RUN/wt for a job that needs the repo
 source ~/.claude/skills/delegate/reference/seats.zsh
 
-claude_seat review claude-1 claude-opus-5-5 xhigh
+claude_seat review claude-1 opus xhigh
 
 seats_wait
 ```
