@@ -100,9 +100,10 @@ claude_seat() {
     unsetopt err_exit  # a script's ERR_EXIT would skip the status line when the CLI fails
     # The login's year-long token, which Threadbear's own threads run on. Since
     # 16 Dec 2026 the runner keeps it in <home>/secrets/claude-year-<key>.json,
-    # key = sha256("<realpath>:<dev>:<ino>") of the login folder (getYearTokenPath
-    # in threadbear's runner/src/year-token.ts); older runners left it in the
-    # login folder as threadbear-token.json. Without it the CLI falls back to its
+    # key = sha256("<realpath>:<ino>") of the login folder (getYearTokenPath in
+    # threadbear's runner/src/year-token.ts), or "<realpath>:<dev>:<ino>" from a
+    # runner before 30 Dec 2026; older runners left it in the login folder as
+    # threadbear-token.json. Without it the CLI falls back to its
     # Keychain sign-in, which is usually signed out, and the seat fails NOLOGIN.
     # Like the runner's readYearToken: regular files only (a FIFO would block the
     # open), and the newer madeAt wins when an older app renewed the legacy copy.
@@ -114,8 +115,9 @@ d, home = sys.argv[1], sys.argv[2]
 files = []
 try:
   r = os.path.realpath(d); st = os.stat(r)
-  key = hashlib.sha256(("%s:%d:%d" % (unicodedata.normalize("NFC", r), st.st_dev, st.st_ino)).encode()).hexdigest()
-  files.append(os.path.join(home, "secrets", "claude-year-%s.json" % key))
+  n = unicodedata.normalize("NFC", r)
+  for k in ("%s:%d" % (n, st.st_ino), "%s:%d:%d" % (n, st.st_dev, st.st_ino)):
+    files.append(os.path.join(home, "secrets", "claude-year-%s.json" % hashlib.sha256(k.encode()).hexdigest()))
 except Exception:
   pass
 files.append(os.path.join(d, "threadbear-token.json"))
